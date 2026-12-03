@@ -210,7 +210,7 @@ function submitAction(p) {
     return { hid: hid, status: newStatus || String(dev['ステータス'] || '') };
   });
 
-  // LINE WORKS の幹部ルームへ知らせる（notify.gs）。
+  // 管理担当へメールで知らせる（notify.gs）。
   //   ・流すのは故障報告(ACT005)・故障出し(ACT006)・故障復帰(ACT007)・その他報告(ACT012)。
   //     それ以外のアクションIDを渡しても notifyEvent_ 側で素通りする
   //   ・ロックの外で呼ぶ。送信待ちのあいだ他の人の登録を止めないため
