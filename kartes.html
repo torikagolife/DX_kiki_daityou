@@ -261,6 +261,7 @@ button{ font-family:inherit; cursor:pointer; }
 <script>
 var INIT_ID = <?!= JSON.stringify(initId) ?>;
 var NAV_URL = <?!= JSON.stringify(navUrl) ?>;
+var INSP_URL = <?!= JSON.stringify(inspUrl) ?>;   // 点検画面（Cloudflare 版。USER_URL）
 </script>
 <script>
 var S = { token:'', k:null, filter:'all', showAll:false, files:null, view:{ url:'', name:'' } };
@@ -469,8 +470,9 @@ function renderKarte(){
      + '</div></div>'
      + '<div class="acts">'
      +   '<a class="btn-sub" href="' + esc(url_('p=history&id=' + encodeURIComponent(d.kanriNo))) + '" target="_top">🕘 履歴画面で開く（登録・修正・Excel）</a>'
-     +   '<a class="btn-sub" href="' + esc(url_('id=' + encodeURIComponent(d.kanriNo))) + '" target="_blank" rel="noopener">🔧 点検画面で開く</a>'
+     +   '<a class="btn-sub" href="' + esc(INSP_URL + '?id=' + encodeURIComponent(d.kanriNo)) + '" target="_blank" rel="noopener">🔧 点検画面で開く</a>'
      +   '<a class="btn-sub" href="' + esc(url_('p=admin')) + '" target="_top">⚙️ マスタで編集</a>'
+     +   '<button type="button" class="btn-sub" id="btnKxl" onclick="exportKarte()">📥 履歴を Excel</button>'
      +   '<button type="button" class="btn-sub" onclick="printKarte()">🖨 印刷</button>'
      + '</div></div>';
 
@@ -508,7 +510,8 @@ function renderKarte(){
      + kvRows_([
          ['🗓 使用開始日', yrs],
          ['🧾 保守契約', esc(d.contract)],
-         ['🔁 点検周期', (d.cycleDept ? '部署 ' + esc(d.cycleDept) + 'か月' : '') + (d.cycleMaker ? '　業者 ' + esc(d.cycleMaker) + 'か月' : '')],
+         ['🔁 点検周期', (d.cycleDept ? '部署 ' + esc(d.cycleDept) + 'か月' + (d.ownDept ? '<span class="sub">（この機器だけ）</span>' : '') : '')
+                       + (d.cycleMaker ? '　業者 ' + esc(d.cycleMaker) + 'か月' + (d.ownMaker ? '<span class="sub">（この機器だけ）</span>' : '') : '')],
          ['📋 点検表', esc(d.sheet)],
          ['⭐ 特定保守', d.tokutei ? '〇（立入検査の帳票の対象）' : ''],
          ['📝 備考', esc(d.memo)]
@@ -574,6 +577,37 @@ function renderHis(){
   $('more').innerHTML = (list.length > view.length)
     ? '<button type="button" class="btn-sub" onclick="S.showAll=true;renderHis()">⬇️ もっと見る（残り ' + (list.length - view.length) + ' 件）</button>'
     : '';
+}
+
+/* ---------- 履歴を Excel ---------- */
+// この機器の履歴を全部（画面の絞り込みに関係なく）。点検項目ごとの結果も「点検結果」シートに入る
+function exportKarte(){
+  if (!S.k) return;
+  var no = S.k.dev.kanriNo;
+  var el = document.getElementById('btnKxl'), label = el.innerHTML;
+  el.disabled = true; el.innerHTML = '⏳ 作成中…';
+  google.script.run
+    .withSuccessHandler(function(d){
+      el.disabled = false; el.innerHTML = label;
+      saveB64(d.data, d.mime, d.name);
+      msg('📥 ' + d.name + ' を保存しました（' + d.count + ' 件）');
+    })
+    .withFailureHandler(function(e){
+      el.disabled = false; el.innerHTML = label;
+      if (String(e.message).indexOf('AUTH') >= 0){ clrTk(); location.reload(); return; }
+      msg('⚠️ ' + e.message, true);
+    })
+    .apiExportHistory(S.token, { kanriNo: no, exact: true });
+}
+// base64 をファイルとして保存させる（大きくても大丈夫なように Blob にしてから）
+function saveB64(b64, mime, name){
+  var bin = atob(b64), n = bin.length, u8 = new Uint8Array(n);
+  for (var i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
+  var url = URL.createObjectURL(new Blob([u8], { type: mime }));
+  var a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
 }
 
 /* ---------- 印刷 ---------- */
