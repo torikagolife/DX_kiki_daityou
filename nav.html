@@ -15,7 +15,8 @@
 @media print{.nav{display:none!important}}
 </style>
 <div class="nav">
-  <a href="<?= navUrl ?>"            class="<?= (navNow==='inspect') ? 'on' : '' ?>"<?= (navNow==='inspect') ? ' aria-current="page"' : '' ?>>🔧 点検</a>
+  <!-- 点検は Cloudflare 版（スクリプトプロパティ USER_URL。空なら GAS 版）。web.gs の inspectUrl_() -->
+  <a href="<?= inspectUrl_() ?>" target="_top" class="<?= (navNow==='inspect') ? 'on' : '' ?>"<?= (navNow==='inspect') ? ' aria-current="page"' : '' ?>>🔧 点検</a>
   <a href="<?= navUrl ?>?p=ledger"   class="<?= (navNow==='ledger')  ? 'on' : '' ?>"<?= (navNow==='ledger')  ? ' aria-current="page"' : '' ?>>📋 台帳</a>
   <a href="<?= navUrl ?>?p=history"  class="<?= (navNow==='history') ? 'on' : '' ?>"<?= (navNow==='history') ? ' aria-current="page"' : '' ?>>🕘 履歴</a>
   <a href="<?= navUrl ?>?p=admin"    class="<?= (navNow==='admin')   ? 'on' : '' ?>"<?= (navNow==='admin')   ? ' aria-current="page"' : '' ?>>⚙️ マスタ</a>
