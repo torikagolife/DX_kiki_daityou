@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style id="pageStyle">@page{size:A4 landscape;margin:10mm}</style>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f4f8f8;--line:#dfe9ea;--ink:#1d2b2e;--sub:#6b8286;--accent:#1f7f88;--accent-bg:#e8f3f4;
+  --warn:#c2621f;--warn-bg:#fdf1e8;--ng:#c0392b;--ng-bg:#fbeceb}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:14px;
+  font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif}
+.top{background:#fff;border-bottom:1px solid var(--line);padding:14px 18px 10px;position:sticky;top:0;z-index:5}
+.top h1{font-size:17px;margin:0 0 10px}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.ctrl label.t{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}
+select,input[type=text],input[type=date],input[type=month],input[type=password]{padding:8px 10px;border:1px solid var(--line);border-radius:8px;
+  font-size:14px;font-family:inherit;background:#fff;color:var(--ink)}
+select{min-width:120px}
+.chk{display:flex;align-items:center;gap:5px;font-size:13px;padding:8px 2px;white-space:nowrap;cursor:pointer}
+button{font-family:inherit;font-size:14px;font-weight:700;border:0;border-radius:8px;
+  padding:9px 16px;cursor:pointer;background:var(--accent);color:#fff;white-space:nowrap}
+button.sub{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:active:not(:disabled){opacity:.75}
+.hint{font-size:12px;color:var(--sub);line-height:1.6;margin-top:8px}
+.seg{display:inline-flex;border:1px solid var(--accent);border-radius:8px;overflow:hidden}
+.seg button{border-radius:0;background:#fff;color:var(--accent);padding:8px 14px}
+.seg button.on{background:var(--accent);color:#fff}
+.hide{display:none!important}
+.msg{margin:14px 18px 0;padding:10px 14px;border-radius:10px;font-size:13px;white-space:pre-wrap}
+.msg.err{background:var(--ng-bg);color:var(--ng)}
+.msg.ok{background:var(--accent-bg);color:var(--accent)}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;
+  border-radius:50%;animation:sp .7s linear infinite;vertical-align:-1px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.login{max-width:380px;margin:40px auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px}
+.empty{padding:50px 20px;text-align:center;color:var(--sub)}
+
+/* ===== 帳票本体（紙と同じ見た目） ===== */
+.paper{background:#fff;margin:16px auto;padding:14mm 12mm;box-shadow:0 1px 6px rgba(0,0,0,.08);color:#000;
+  font-family:"Yu Gothic","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+.paper.land{width:297mm;max-width:calc(100vw - 24px)}
+.paper.port{width:210mm;max-width:calc(100vw - 24px)}
+.dochd{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid #000;
+  padding-bottom:6px;margin-bottom:8px}
+.dochd h2{font-size:18px;margin:0;letter-spacing:.08em}
+.dochd .meta{font-size:11px;line-height:1.6;text-align:right}
+.sign{display:flex;gap:0;border:1px solid #000;font-size:10px}
+.sign div{width:22mm;border-left:1px solid #000;text-align:center}
+.sign div:first-child{border-left:0}
+.sign b{display:block;border-bottom:1px solid #000;padding:2px 0;font-weight:400}
+.sign span{display:block;height:13mm}
+.sumline{font-size:11px;margin:4px 0 8px;display:flex;gap:16px;flex-wrap:wrap}
+.legend{font-size:10px;color:#333;margin:0 0 6px}
+.foot{font-size:9.5px;color:#333;margin-top:8px;line-height:1.6}
+
+table.pl{width:100%;border-collapse:collapse;font-size:9px;table-layout:fixed}
+table.pl th,table.pl td{border:1px solid #555;padding:2px 3px;vertical-align:middle;word-break:break-all}
+table.pl th{background:#eee;font-weight:700;text-align:center}
+table.pl td.m{text-align:center;font-size:10px;padding:1px 0}
+table.pl td.c{text-align:center}
+table.pl tr.grp td{background:#f3f3f3;font-weight:700;font-size:9.5px}
+table.pl td .no{font-family:ui-monospace,Menlo,monospace;font-size:8.5px;color:#333}
+.mk-P{color:#000}.mk-D{color:#000}.mk-PD{color:#000}
+.mk-M{color:#c0392b;font-weight:700}
+.mk-O{color:#aaa}
+table.pl thead{display:table-header-group}
+table.pl tr{break-inside:avoid}
+
+.dev{break-inside:avoid;margin:0 0 9px;border:1px solid #555}
+.dev .dh{display:grid;grid-template-columns:1.1fr 1.4fr 1.2fr 1fr 0.9fr;font-size:9.5px;background:#f3f3f3;border-bottom:1px solid #555}
+.dev .dh div{padding:3px 5px;border-left:1px solid #bbb}
+.dev .dh div:first-child{border-left:0}
+.dev .dh small{display:block;color:#555;font-size:8px}
+.dev .dh2{font-size:9px;padding:2px 5px;border-bottom:1px solid #bbb;color:#333}
+table.rc{width:100%;border-collapse:collapse;font-size:9px;table-layout:fixed}
+table.rc th,table.rc td{border-top:1px solid #bbb;padding:2px 4px;vertical-align:top;word-break:break-all}
+table.rc th{background:#fafafa;font-weight:700;text-align:left}
+table.rc td.c{text-align:center}
+.cap{font-size:9px;font-weight:700;padding:3px 5px;background:#fafafa;border-top:1px solid #555}
+.none{font-size:9px;color:#555;padding:3px 5px}
+.ng{color:#c0392b;font-weight:700}
+
+.warnbox{margin-top:12px;border:1px solid var(--warn);border-radius:6px;padding:8px 10px;background:var(--warn-bg)}
+.warnbox h3{font-size:12px;margin:0 0 4px;color:var(--warn)}
+.warnbox ul{margin:0;padding-left:18px;font-size:10.5px;line-height:1.6}
+
+@media print{
+  body{background:#fff}
+  .top,.msg,.noprint{display:none!important}
+  .paper{margin:0;padding:0;box-shadow:none;width:auto!important;max-width:none!important}
+  .warnbox.noprint-w{display:none!important}
+}
+@media (max-width:700px){ .paper{padding:8mm 5mm} }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>📑 帳票（立入検査向け）</h1>
+  <?!= include('nav', { navUrl: navUrl, navNow: navNow }); ?>
+  <div id="ctrl" class="ctrl hide">
+    <div><label class="t">📄 帳票</label>
+      <div class="seg">
+        <button id="tPlan" class="on" onclick="pick('plan')">🗓 保守点検計画</button>
+        <button id="tRec" onclick="pick('rec')">📝 保守点検・修理の記録</button>
+      </div></div>
+    <div id="cFy"><label class="t" for="fFy">📅 年度</label><select id="fFy" onchange="fyToRange()"></select></div>
+    <div id="cSince"><label class="t" for="fSince">🚀 システムで記録し始めた月</label>
+      <input type="month" id="fSince" style="width:150px" onchange="remember()"></div>
+    <div id="cFrom" class="hide"><label class="t" for="fFrom">🗓 期間</label>
+      <input type="date" id="fFrom"> <span style="color:var(--sub)">〜</span> <input type="date" id="fTo"></div>
+    <div><label class="t" for="fScope">🎯 対象</label>
+      <select id="fScope">
+        <option value="special">特定保守管理医療機器のみ</option>
+        <option value="all">すべての機器</option>
+      </select></div>
+    <div><label class="t" for="fSite">🏥 拠点</label><select id="fSite"></select></div>
+    <div><label class="t" for="fDept">🏢 部署</label><select id="fDept"></select></div>
+    <div><label class="t" for="fCat">🗂 機器区分</label><select id="fCat"></select></div>
+  </div>
+  <div id="ctrl2" class="ctrl hide" style="margin-top:8px">
+    <div><label class="t" for="fFac">🏥 施設名（帳票の右上）</label>
+      <input type="text" id="fFac" placeholder="例）○○整形外科病院" style="width:220px" oninput="remember()"></div>
+    <div><label class="t" for="fMgr">👤 医療機器安全管理責任者</label>
+      <input type="text" id="fMgr" placeholder="氏名" style="width:150px" oninput="remember()"></div>
+    <label class="chk recOnly hide"><input type="checkbox" id="fWithDept" checked> 部署点検も載せる</label>
+    <label class="chk recOnly hide"><input type="checkbox" id="fWithEmpty"> 記録の無い機器も載せる</label>
+    <label class="chk planOnly"><input type="checkbox" id="fWarnPrint"> 確認が必要な機器も印刷する</label>
+    <button id="btnMake" onclick="make()">📄 作成</button>
+    <button class="sub" id="btnPrint" onclick="window.print()" disabled>🖨 印刷</button>
+  </div>
+  <div class="hint" id="hint"></div>
+</div>
+
+<div id="msg" class="msg hide"></div>
+
+<div id="vPw" class="login hide">
+  <h2 style="font-size:15px;margin:0 0 10px">🔑 管理パスワード</h2>
+  <input type="password" id="pw" autocomplete="off" style="width:100%" onkeydown="if(event.key==='Enter')doLogin()">
+  <div style="margin-top:10px"><button id="btnPw" onclick="doLogin()" style="width:100%">🔓 開く</button></div>
+</div>
+
+<div id="out"><div class="empty"><span class="spin"></span>📥 読み込み中…</div></div>
+
+<script>
+var S = { token:'', base:null, mode:'plan', last:null };
+
+function esc(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function $(id){ return document.getElementById(id); }
+function msg(t, isErr){
+  var e = $('msg'); e.textContent = t; e.className = 'msg ' + (isErr ? 'err' : 'ok');
+}
+function busy(on, el, label){
+  el.disabled = on; el.innerHTML = on ? '<span class="spin"></span>作成中…' : label;
+}
+
+/* ---------- 認証 ---------- */
+function tk(){ try{ return localStorage.getItem('mkdx_admin_tk') || ''; }catch(e){ return ''; } }
+function setTk(t){ S.token = t; try{ localStorage.setItem('mkdx_admin_tk', t); }catch(e){} }
+function clrTk(){ S.token=''; try{ localStorage.removeItem('mkdx_admin_tk'); }catch(e){} }
+function needLogin(){ $('out').innerHTML = ''; $('vPw').classList.remove('hide'); $('pw').focus(); }
+function authFail(e){
+  if (String(e && e.message).indexOf('AUTH') >= 0){ clrTk(); needLogin(); return true; }
+  return false;
+}
+
+window.addEventListener('DOMContentLoaded', function(){
+  restore();
+  var t = tk();
+  if (!t){ needLogin(); return; }
+  S.token = t;
+  google.script.run
+    .withSuccessHandler(function(ok){ if (!ok){ clrTk(); needLogin(); return; } loadBase(); })
+    .withFailureHandler(function(){ clrTk(); needLogin(); })
+    .pingToken(t, 'admin');
+});
+
+function doLogin(){
+  var el = $('btnPw'), pw = $('pw').value;
+  if (!pw){ msg('🔑 パスワードを入力してください', true); return; }
+  el.disabled = true;
+  google.script.run
+    .withSuccessHandler(function(r){
+      el.disabled = false;
+      if (!r.ok){ msg('🙅 パスワードが違います', true); return; }
+      setTk(r.token); $('pw').value = ''; $('vPw').classList.add('hide'); $('msg').classList.add('hide');
+      $('out').innerHTML = '<div class="empty"><span class="spin"></span>📥 読み込み中…</div>';
+      loadBase();
+    })
+    .withFailureHandler(function(e){ el.disabled = false; msg('⚠️ ' + e.message, true); })
+    .verifyPassword(pw, 'admin');
+}
+
+/* ---------- 選択肢 ---------- */
+function loadBase(){
+  google.script.run
+    .withSuccessHandler(function(b){
+      S.base = b;
+      $('fFy').innerHTML = b.years.map(function(y){
+        return '<option value="' + y + '">' + y + '年度（' + y + '/4〜' + (y + 1) + '/3）</option>';
+      }).join('');
+      $('fFy').value = String(b.thisFy);
+      fill('fSite', b.sites, '🏥 すべて');
+      fill('fDept', b.depts, '🏢 すべて');
+      fill('fCat',  b.cats,  '🗂 すべて');
+      fyToRange();
+      $('ctrl').classList.remove('hide');
+      $('ctrl2').classList.remove('hide');
+      pick(S.mode);
+      $('out').innerHTML = '<div class="empty">📄 条件を選んで「作成」を押してください</div>';
+    })
+    .withFailureHandler(function(e){ if (!authFail(e)) msg('⚠️ ' + e.message, true); })
+    .apiGetReportBase(S.token);
+}
+function fill(id, arr, all){
+  $(id).innerHTML = '<option value="">' + all + '</option>'
+    + arr.map(function(v){ return '<option>' + esc(v) + '</option>'; }).join('');
+}
+// 年度を選んだら、記録の期間もその年度にそろえる
+function fyToRange(){
+  var y = Number($('fFy').value || S.base.thisFy);
+  $('fFrom').value = y + '-04-01';
+  $('fTo').value = (y + 1) + '-03-31';
+}
+
+function pick(m){
+  S.mode = m;
+  $('tPlan').classList.toggle('on', m === 'plan');
+  $('tRec').classList.toggle('on', m === 'rec');
+  $('cFy').classList.toggle('hide', m !== 'plan');
+  $('cSince').classList.toggle('hide', m !== 'plan');
+  $('cFrom').classList.toggle('hide', m !== 'rec');
+  document.querySelectorAll('.recOnly').forEach(function(x){ x.classList.toggle('hide', m !== 'rec'); });
+  document.querySelectorAll('.planOnly').forEach(function(x){ x.classList.toggle('hide', m !== 'plan'); });
+  $('hint').innerHTML = m === 'plan'
+    ? '💡 機器区分マスタの点検周期から、年度12か月の予定（○）を立て、履歴の実施（●）と並べます。'
+      + '予定の月が過ぎても実施が無いと <b style="color:#c0392b">✕</b> になります。A4横で印刷します。'
+    : '💡 医療機器ごとに、保守点検の記録（年月日・概要・実施者）と修理の記録（故障報告・故障出し・故障復帰）を並べます。A4縦で印刷します。';
+  $('pageStyle').textContent = '@page{size:A4 ' + (m === 'plan' ? 'landscape' : 'portrait') + ';margin:10mm}';
+  $('btnPrint').disabled = true;
+  if (S.base) $('out').innerHTML = '<div class="empty">📄 条件を選んで「作成」を押してください</div>';
+}
+
+function remember(){
+  try{
+    localStorage.setItem('mkdx_rp_fac', $('fFac').value);
+    localStorage.setItem('mkdx_rp_mgr', $('fMgr').value);
+    localStorage.setItem('mkdx_rp_since', $('fSince').value);
+  }catch(e){}
+}
+function restore(){
+  try{
+    $('fFac').value = localStorage.getItem('mkdx_rp_fac') || '';
+    $('fMgr').value = localStorage.getItem('mkdx_rp_mgr') || '';
+    $('fSince').value = localStorage.getItem('mkdx_rp_since') || '';
+  }catch(e){}
+}
+
+/* ---------- 作成 ---------- */
+function opts(){
+  return { scope:$('fScope').value, site:$('fSite').value, dept:$('fDept').value, cat:$('fCat').value };
+}
+function scopeText(){
+  var o = opts(), t = [o.scope === 'all' ? 'すべての機器' : '特定保守管理医療機器'];
+  if (o.site) t.push('拠点：' + o.site);
+  if (o.dept) t.push('部署：' + o.dept);
+  if (o.cat)  t.push('機器区分：' + o.cat);
+  return t.join('　');
+}
+
+function make(){
+  var el = $('btnMake');
+  busy(true, el, '📄 作成');
+  $('msg').classList.add('hide');
+  $('out').innerHTML = '<div class="empty"><span class="spin"></span>📄 作成中…（台数が多いと数十秒かかります）</div>';
+  var o = opts();
+  var run = google.script.run
+    .withSuccessHandler(function(d){
+      busy(false, el, '📄 作成');
+      S.last = d;
+      if (S.mode === 'plan') renderPlan(d); else renderRec(d);
+      $('btnPrint').disabled = !d.list.length;
+    })
+    .withFailureHandler(function(e){
+      busy(false, el, '📄 作成');
+      if (!authFail(e)){ msg('⚠️ ' + e.message, true); $('out').innerHTML = ''; }
+    });
+  if (S.mode === 'plan'){
+    o.fy = Number($('fFy').value);
+    o.since = $('fSince').value;
+    run.apiGetPlan(S.token, o);
+  } else {
+    o.from = $('fFrom').value; o.to = $('fTo').value;
+    o.withDept = $('fWithDept').checked; o.withEmpty = $('fWithEmpty').checked;
+    run.apiGetRecords(S.token, o);
+  }
+}
+
+function docHead(title, period, made){
+  var fac = $('fFac').value.trim(), mgr = $('fMgr').value.trim();
+  return '<div class="dochd"><div>'
+    + '<h2>' + esc(title) + '</h2>'
+    + '<div style="font-size:11px;margin-top:4px">対象期間：' + esc(period) + '　／　対象：' + esc(scopeText()) + '</div>'
+    + '</div><div style="display:flex;gap:12px;align-items:flex-end">'
+    + '<div class="meta">' + (fac ? '<b style="font-size:13px">' + esc(fac) + '</b><br>' : '')
+    + '医療機器安全管理責任者：' + (mgr ? esc(mgr) : '＿＿＿＿＿＿') + '<br>作成：' + esc(made) + '</div>'
+    + '<div class="sign"><div><b>責任者</b><span></span></div><div><b>確認</b><span></span></div></div>'
+    + '</div></div>';
+}
+
+/* ---------- ① 保守点検計画 ---------- */
+var MK = { P:'○', D:'●', PD:'●', M:'✕', O:'○', '':'' };
+
+function renderPlan(d){
+  if (!d.list.length){
+    $('out').innerHTML = '<div class="empty">🔍 対象の機器がありません（条件を見直してください）</div>';
+    return;
+  }
+  var h = [];
+  h.push('<div class="paper land">');
+  h.push(docHead('医療機器 保守点検計画（' + d.fy + '年度）', d.period, d.made));
+  h.push('<div class="sumline"><span>対象 ' + d.sum.devices + ' 台</span><span>予定 ' + d.sum.plan + ' 回</span>'
+    + '<span>実施 ' + d.sum.done + ' 回</span><span>' + (d.sum.miss ? '<b style="color:#c0392b">予定月に実施なし ' + d.sum.miss + ' 回</b>' : '予定月に実施なし 0 回') + '</span></div>');
+  h.push('<div class="legend">○ 予定　● 実施　✕ 予定の月が過ぎたのに実施なし'
+    + (d.since ? '　<span style="color:#888">○（灰色）' + esc(d.since) + ' より前の予定：システム導入前のため紙の記録を参照</span>' : '')
+    + '　／　周期は機器区分マスタの「部署点検周期(月)」「業者点検周期(月)」</div>');
+
+  h.push('<table class="pl"><colgroup>'
+    + '<col style="width:16%"><col style="width:9%"><col style="width:9%"><col style="width:6%"><col style="width:7%">'
+    + '<col style="width:5%"><col style="width:4%">');
+  for (var i = 0; i < 12; i++) h.push('<col style="width:2.3%">');
+  h.push('<col style="width:6.5%"><col style="width:9.9%"></colgroup>');
+  h.push('<thead><tr><th>医療機器名（管理番号）</th><th>製造販売業者</th><th>型式・型番</th><th>製造番号</th>'
+    + '<th>使用開始日<br>（購入年）</th><th>点検</th><th>周期</th>');
+  d.months.forEach(function(m){ h.push('<th>' + m + '月</th>'); });
+  h.push('<th>最終実施日</th><th>備考</th></tr></thead><tbody>');
+
+  var dept = null;
+  d.list.forEach(function(x){
+    var v = x.dev;
+    if (v.dept !== dept){
+      dept = v.dept;
+      h.push('<tr class="grp"><td colspan="21">' + esc(dept || '部署未設定') + '</td></tr>');
+    }
+    var rows = x.rows.length ? x.rows : [{ kind:'—', cycle:0, cells:['','','','','','','','','','','',''], note:'点検周期が未設定', last:'' }];
+    rows.forEach(function(r, ri){
+      h.push('<tr>');
+      if (ri === 0){
+        var rs = rows.length > 1 ? ' rowspan="' + rows.length + '"' : '';
+        h.push('<td' + rs + '>' + esc(v.name) + '<div class="no">' + esc(v.kanriNo) + '　' + esc(v.category)
+          + (v.loc ? '　' + esc(v.loc) : '') + '</div></td>'
+          + '<td' + rs + '>' + esc(v.maker) + '</td><td' + rs + '>' + esc(v.model) + '</td>'
+          + '<td' + rs + '>' + esc(v.serial) + '</td><td class="c"' + rs + '>' + esc(v.start) + '</td>');
+      }
+      h.push('<td class="c">' + esc(r.kind) + '</td><td class="c">' + (r.cycle ? r.cycle + 'か月' : '—') + '</td>');
+      r.cells.forEach(function(c){ h.push('<td class="m mk-' + (c || 'x') + '">' + (MK[c] || '') + '</td>'); });
+      h.push('<td class="c">' + esc(r.last) + '</td><td>' + esc(r.note || '') + '</td></tr>');
+    });
+  });
+  h.push('</tbody></table>');
+  h.push('<div class="foot">※ 製造販売業者はメーカーマスタの名称、購入年は使用開始日で記載しています。'
+    + '　※ 予定は、年度が始まる前の最後の実施日（無ければ使用開始日）から周期ごとに立てています。'
+    + '　※ 点検の詳細（項目ごとの結果）は「保守点検・修理の記録」とシステムの履歴に残っています。</div>');
+
+  if (d.warn.length){
+    h.push('<div class="warnbox' + ($('fWarnPrint').checked ? '' : ' noprint-w') + '"><h3>⚠️ 確認が必要な機器（' + d.warn.length + ' 件）'
+      + ($('fWarnPrint').checked ? '' : '　<span style="font-weight:400;color:#6b8286">※ 画面だけに出しています</span>') + '</h3><ul>'
+      + d.warn.map(function(w){
+          return '<li>' + esc(w.kanriNo) + '　' + esc(w.name) + '（' + esc(w.dept) + '）：' + esc(w.why) + '</li>';
+        }).join('') + '</ul></div>');
+  }
+  h.push('</div>');
+  $('out').innerHTML = h.join('');
+}
+
+/* ---------- ② 保守点検・修理の記録 ---------- */
+function judgeTx(j){
+  if (j === 'NG') return '<span class="ng">NG</span>';
+  return esc(j);
+}
+
+function renderRec(d){
+  if (!d.list.length){
+    $('out').innerHTML = '<div class="empty">🔍 期間内に記録のある機器がありません</div>';
+    return;
+  }
+  var h = [];
+  h.push('<div class="paper port">');
+  h.push(docHead('医療機器 保守点検・修理の記録', d.from + ' 〜 ' + d.to, d.made));
+  h.push('<div class="sumline"><span>掲載 ' + d.sum.devices + ' 台</span><span>保守点検 ' + d.sum.insp + ' 件</span>'
+    + '<span>修理関係 ' + d.sum.repair + ' 件</span>'
+    + '<span>' + (d.sum.empty ? '<b style="color:#c0392b">期間内に記録の無い機器 ' + d.sum.empty + ' 台</b>' : '期間内に記録の無い機器 0 台') + '</span>'
+    + (d.withDept ? '' : '<span>（部署点検は省略）</span>') + '</div>');
+
+  d.list.forEach(function(x){
+    var v = x.dev;
+    h.push('<div class="dev">');
+    h.push('<div class="dh">'
+      + '<div><small>医療機器名</small>' + esc(v.name) + '</div>'
+      + '<div><small>製造販売業者</small>' + esc(v.maker || '—') + '</div>'
+      + '<div><small>型式・型番</small>' + esc(v.model || '—') + '</div>'
+      + '<div><small>製造番号</small>' + esc(v.serial || '—') + '</div>'
+      + '<div><small>使用開始日（購入年）</small>' + esc(v.start || '—') + '</div>'
+      + '</div>');
+    h.push('<div class="dh2">管理番号 ' + esc(v.kanriNo) + '　／　' + esc(v.category)
+      + '　／　' + esc([v.site, v.dept, v.loc].filter(String).join(' ')) + '　／　ステータス：' + esc(v.status)
+      + (v.special ? '　／　特定保守管理医療機器' : '') + '</div>');
+
+    h.push('<div class="cap">保守点検の記録</div>');
+    if (x.insp.length){
+      h.push('<table class="rc"><colgroup><col style="width:13%"><col style="width:10%"><col><col style="width:7%"><col style="width:14%"></colgroup>'
+        + '<tr><th>年月日</th><th>区分</th><th>保守点検の概要</th><th>判定</th><th>保守点検者</th></tr>');
+      x.insp.forEach(function(r){
+        h.push('<tr><td>' + esc(r.date) + '</td><td>' + esc(r.kind) + '</td><td>' + esc(r.summary)
+          + '</td><td class="c">' + judgeTx(r.judge) + '</td><td>' + esc(r.who) + '</td></tr>');
+      });
+      h.push('</table>');
+    } else {
+      h.push('<div class="none">期間内の記録なし</div>');
+    }
+
+    h.push('<div class="cap">修理の記録</div>');
+    if (x.repair.length){
+      h.push('<table class="rc"><colgroup><col style="width:13%"><col style="width:17%"><col><col style="width:14%"></colgroup>'
+        + '<tr><th>年月日</th><th>区分</th><th>故障・修理の概要</th><th>記録者</th></tr>');
+      x.repair.forEach(function(r){
+        h.push('<tr><td>' + esc(r.date) + '</td><td>' + esc(r.kind) + '</td><td>' + esc(r.summary)
+          + '</td><td>' + esc(r.who) + '</td></tr>');
+      });
+      h.push('</table>');
+    } else {
+      h.push('<div class="none">期間内の記録なし</div>');
+    }
+    h.push('</div>');
+  });
+
+  h.push('<div class="foot">※ 製造販売業者はメーカーマスタの名称、購入年は使用開始日で記載しています。'
+    + '　※ 業者点検・修理の「保守点検者／記録者」は院内で登録した職員です。実施した業者名と内容は概要欄に記載しています。'
+    + '　※ 部署点検の「×」は、点検表で×になった項目です。</div>');
+  h.push('</div>');
+  $('out').innerHTML = h.join('');
+}
+</script>
+</body>
+</html>
