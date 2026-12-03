@@ -4,6 +4,8 @@
  ****************************************************************/
 
 const APP_NAME   = '医療機器DX台帳';
+// 現場向けの画面（点検・担当者メニュー）の名前。タブ・ブックマーク・ホーム画面での名前になる
+const MOBILE_NAME = '医療機器DXモバイル';
 const TOKEN_DAYS = 30;
 
 // ブラウザのタブに出すアイコン（⚡）。
@@ -27,6 +29,15 @@ function appUrl_() {
   return ScriptApp.getService().getUrl();
 }
 
+// 点検画面のURL。メニューの「🔧 点検」やカルテの「点検画面で開く」の行き先。
+//   スクリプトプロパティ USER_URL（Cloudflare Workers 版の点検画面）を使う。
+//   空か http(s) で始まらないときは、GAS版の点検画面（このウェブアプリ）に戻す。
+//   nav.html からはテンプレートの中で直接呼んでいる。
+function inspectUrl_() {
+  const u = prop_('USER_URL').trim();
+  return /^https?:\/\//i.test(u) ? u : appUrl_();
+}
+
 /* ---------- ルーティング ---------- */
 
 function doGet(e) {
@@ -41,13 +52,15 @@ function doGet(e) {
   else if (page === 'settings'){ file = 'settingui'; title = APP_NAME + ' 設定';    now = 'settings'; }
   else if (page === 'report')  { file = 'reports';  title = APP_NAME + ' 帳票';     now = 'report'; }
   else if (page === 'karte')   { file = 'kartes';   title = APP_NAME + ' カルテ';   now = 'karte'; }
-  else                         { file = 'inspect';  title = APP_NAME;               now = 'inspect'; }
+  else if (page === 'staff')   { file = 'staffs';   title = MOBILE_NAME + '｜担当者メニュー'; now = 'staff'; }
+  else                         { file = 'inspect';  title = MOBILE_NAME;            now = 'inspect'; }
 
   const t = HtmlService.createTemplateFromFile(file);
   // 未指定なら必ず空文字にする（"undefined" という文字列が渡らないように）
   t.initId  = (p.id  === undefined || p.id  === null) ? '' : String(p.id).trim();
   t.initHid = (p.hid === undefined || p.hid === null) ? '' : String(p.hid).trim();
   t.navUrl  = appUrl_();
+  t.inspUrl = inspectUrl_();        // 点検画面（Cloudflare 版。USER_URL が無ければ GAS 版）
   t.navNow  = now;
   const out = t.evaluate()
     .setTitle(title)
@@ -210,10 +223,6 @@ function apiSaveSettings(token, p) {
   return saveSettings(p);
 }
 
-function apiTestLw(token, userId) {
-  checkToken_(token, 'admin');
-  return settingsTestLw(userId);
-}
 
 function apiTestMail(token, userId) {
   checkToken_(token, 'admin');
@@ -236,6 +245,88 @@ function apiSummary(token, act, userId) {
 function apiWeekly(token, act, userId) {
   checkToken_(token, 'admin');
   return settingsWeekly(act, userId);
+}
+
+/* ---------- 担当者メニュー（staff.gs。担当者用PW か 管理PW） ---------- */
+
+function apiStaffContext(token) {
+  checkStaff_(token);
+  return getStaffContext();
+}
+
+// 機器の導入（自動採番・銘板の写真・通知メール）
+function apiStaffRegister(token, p) {
+  checkStaff_(token);
+  return staffRegisterDevice(p);
+}
+
+// 機器を探す（管理番号・機器名など。カルテの検索と同じ karte.gs の searchDevices）
+function apiStaffSearch(token, q) {
+  checkStaff_(token);
+  return searchDevices(q);
+}
+
+// 1台ぶん（移設・廃棄の画面）
+function apiStaffDevice(token, kanriNo) {
+  checkStaff_(token);
+  return staffGetDevice(kanriNo);
+}
+
+// コピーして導入：もとにする機器の中身
+function apiStaffCopy(token, kanriNo) {
+  checkStaff_(token);
+  return staffCopySource(kanriNo);
+}
+
+// 移設
+function apiStaffMove(token, p) {
+  checkStaff_(token);
+  return staffMove(p);
+}
+
+// 廃棄・紛失
+function apiStaffDispose(token, p) {
+  checkStaff_(token);
+  return staffDispose(p);
+}
+
+/* ---------- 担当者メニューのマスタ設定（staffmaster.gs） ---------- */
+
+function apiSmxContext(token) {
+  checkStaff_(token);
+  return smxContext();
+}
+
+// 機器区分・点検表・保管場所・メーカーの1件
+function apiSmxSave(token, p) {
+  checkStaff_(token);
+  return smxSave(p);
+}
+
+function apiSmxItems(token, chkId) {
+  checkStaff_(token);
+  return smxItems(chkId);
+}
+
+function apiSmxSaveItems(token, p) {
+  checkStaff_(token);
+  return smxSaveItems(p);
+}
+
+function apiSmxCopyChk(token, p) {
+  checkStaff_(token);
+  return smxCopyChk(p);
+}
+
+// 機器の区分・周期
+function apiSmxGetDevice(token, kanriNo) {
+  checkStaff_(token);
+  return smxGetDevice(kanriNo);
+}
+
+function apiSmxSaveDevice(token, p) {
+  checkStaff_(token);
+  return smxSaveDevice(p);
 }
 
 /* ---------- 機器のカルテ（karte.gs） ---------- */
@@ -294,6 +385,12 @@ function apiGetHistory(token, opt) {
 function apiExportHistory(token, opt) {
   checkToken_(token, 'admin');
   return exportHistoryXlsx(opt);
+}
+
+// 設定画面の「📥 ダウンロード」：マスタ一式・動作ログ・台帳まるごと（masterxlsx.gs）
+function apiExportData(token, opt) {
+  checkToken_(token, 'admin');
+  return exportDataXlsx(opt);
 }
 
 function apiGetHistoryDetail(token, hid) {
