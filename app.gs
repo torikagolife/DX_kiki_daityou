@@ -9,7 +9,7 @@ const ACT_OTHER   = 'ACT012';   // その他報告（ステータスは変えな
 const ST_TROUBLE  = '故障中';
 const ACTIVE      = '〇';
 
-// その他報告の分類。点検画面・履歴画面・LINE WORKS通知で同じものを使う。
+// その他報告の分類。点検画面・履歴画面・メール通知で同じものを使う。
 // 並び順がそのまま画面の並び順になる
 const OTHER_KINDS = [
   { name: '付属品・消耗品',   icon: '📦', hint: 'コードが無い、電極パッドが残り少ない' },
@@ -297,7 +297,7 @@ function submitTrouble(p) {
     return { id: hid, status: ST_TROUBLE };
   });
 
-  // LINE WORKS の幹部ルームへ知らせる（notify.gs）。
+  // 管理担当へメールで知らせる（notify.gs）。
   //   ・ロックの外で呼ぶ。送信待ちのあいだ他の人の登録を止めないため
   //   ・notifyEvent_ は中で例外を飲むので、ここが原因で故障報告が失敗することはない
   notifyEvent_(ACT_TROUBLE, {
@@ -341,7 +341,7 @@ function submitOther(p) {
     return { id: hid, category: kind.name };
   });
 
-  // LINE WORKS の幹部ルームへ知らせる（notify.gs）。ロックの外で呼ぶ
+  //  管理担当へメールで知らせる（notify.gs）。ロックの外で呼ぶ
   notifyEvent_(ACT_OTHER, {
     kanriNo : dev['管理番号'],
     hid     : res.id,
@@ -503,13 +503,13 @@ const ACT_INTRO = 'ACT001';   // 導入
 const ST_ACTIVE = '稼働中';
 
 // p = { values:{機器マスタの各列}, userId, introDate }
+//   管理番号が空なら自動で振る（numbering.gs。A5001 からの連番）
 function registerDevice(p) {
   const v = p.values || {};
-  const kanriNo = String(v['管理番号'] || '').trim();
-  if (!kanriNo) throw new Error('管理番号を入力してください');
+  let kanriNo = String(v['管理番号'] || '').trim();
   if (!p.userId) throw new Error('登録者を選択してください');
 
-  if (findRow(SHEET.DEV, '管理番号', kanriNo, { fresh: true })) {
+  if (kanriNo && findRow(SHEET.DEV, '管理番号', kanriNo, { fresh: true })) {
     throw new Error('その管理番号は既に登録されています: ' + kanriNo);
   }
 
@@ -523,6 +523,11 @@ function registerDevice(p) {
   const d = p.introDate ? new Date(p.introDate) : today_();
 
   return withLock(function () {
+    // 自動採番はロックの中で（同時に登録しても同じ番号にならないように）
+    if (!kanriNo) {
+      kanriNo = nextKanriNo_();
+      dev['管理番号'] = kanriNo;
+    }
     appendRows(SHEET.DEV, [dev]);
 
     const hid = nextId_(SHEET.HIS, '履歴ID', 'HIS', 6);
