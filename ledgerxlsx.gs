@@ -71,7 +71,7 @@ function exportLedgerXlsx(p) {
   }
 }
 
-// 'yyyy/MM/dd' を Date に（Excel で日付として並べ替え・絞り込みできるように）
+// 'yyyy/MM/dd' を Date に（Excel で日付として並べ替え・絞り込みできるように） 
 function lxDate_(s) {
   const m = String(s || '').match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
