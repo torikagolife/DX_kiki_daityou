@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>医療機器DXモバイル｜担当者メニュー</title>
+<?!= include('qrgen'); ?>
+<style>
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body{ margin:0; padding:0; }
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;
+  background:#fff6ef; color:#2b2522; font-size:16px; line-height:1.55;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+:root{ --ac:#f26b1d; --ac2:#ffb547; --acw:#fff1e6; --ink:#2b2522; --sub:#7a6a62; --line:#eadfd6; --ng:#c0392b; --ok:#1b7f5a; }
+.hide{ display:none !important; }
+.sub{ color:var(--sub); font-size:13px; }
+header{
+  background:var(--ac); color:#fff; padding:14px 16px 12px; position:sticky; top:0; z-index:30;
+  display:flex; align-items:center; gap:10px; box-shadow:0 2px 8px rgba(120,50,10,.2);
+}
+header h1{ margin:0; font-size:18px; font-weight:800; flex:1; }
+header .who{ font-size:12px; opacity:.95; text-align:right; line-height:1.3; }
+header button{ background:rgba(255,255,255,.2); color:#fff; border:0; border-radius:10px; padding:6px 10px; font-size:14px; font-weight:700; }
+.wrap{ max-width:560px; margin:0 auto; padding:14px; }
+.card{ background:#fff; border-radius:16px; padding:16px; margin-bottom:12px; box-shadow:0 1px 4px rgba(120,60,20,.08); }
+.card h2{ margin:0 0 10px; font-size:16px; font-weight:800; }
+label.l{ display:block; font-size:13px; font-weight:700; color:#5a4a42; margin:14px 0 6px; }
+label.l:first-of-type{ margin-top:0; }
+.req{ color:var(--ng); margin-left:3px; }
+input[type=text],input[type=password],input[type=date],input[type=number],input[type=search],select,textarea{
+  width:100%; padding:12px; font-size:16px; font-family:inherit; color:var(--ink);
+  border:1.5px solid var(--line); border-radius:12px; background:#fff; -webkit-appearance:none; appearance:none;
+}
+select{ background-image:linear-gradient(45deg,transparent 50%,#9a8a82 50%),linear-gradient(135deg,#9a8a82 50%,transparent 50%);
+  background-position:calc(100% - 18px) 52%,calc(100% - 12px) 52%; background-size:6px 6px; background-repeat:no-repeat; padding-right:32px; }
+input:focus,select:focus,textarea:focus{ outline:none; border-color:var(--ac); }
+input.bad,select.bad{ border-color:var(--ng); background:#fff5f4; }
+.btn{
+  display:block; width:100%; padding:15px; font-size:17px; font-weight:800; font-family:inherit;
+  background:var(--ac); color:#fff; border:0; border-radius:14px; cursor:pointer;
+}
+.btn:disabled{ opacity:.55; }
+.btn.sub2{ background:#fff; color:var(--ac); border:2px solid var(--ac); }
+.btn.gray{ background:#fff; color:#5a4a42; border:2px solid var(--line); }
+.row2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.spin{ display:inline-block; width:14px; height:14px; margin-right:6px; vertical-align:-2px;
+  border:2px solid rgba(255,255,255,.5); border-top-color:#fff; border-radius:50%; animation:sp .7s linear infinite; }
+.spin.dk{ border-color:#eadfd6; border-top-color:var(--ac); }
+@keyframes sp{ to{ transform:rotate(360deg); } }
+.msg{ padding:12px 14px; border-radius:12px; margin:0 0 12px; font-size:14px; white-space:pre-wrap; }
+.msg.err{ background:#fdecea; color:#a3341f; }
+.msg.ok{ background:#e6f4ee; color:#1b6b4a; }
+.msg.warn{ background:#fff4e0; color:#8a5200; }
+
+/* メニュー */
+.tiles{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.tile{
+  display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:16px; min-height:118px;
+  background:#fff; border:2px solid var(--line); border-radius:16px; font-family:inherit; color:inherit; text-align:left; cursor:pointer;
+}
+.tile .ic{ font-size:30px; line-height:1; }
+.tile b{ font-size:16px; }
+.tile span{ font-size:12px; color:var(--sub); }
+.tile.main{ grid-column:1 / -1; background:var(--ac); border-color:var(--ac); color:#fff; min-height:0; flex-direction:row; align-items:center; }
+.tile.main span{ color:#fff; opacity:.9; }
+.tile.main .tx{ display:flex; flex-direction:column; gap:2px; }
+.tile:disabled{ opacity:.55; cursor:default; }
+.tile.wide{ grid-column:1 / -1; min-height:0; flex-direction:row; align-items:center; }
+.tile.wide .tx{ display:flex; flex-direction:column; gap:2px; }
+.soon{ font-size:11px; font-weight:800; background:#f3ebe5; color:#8a7a72; padding:1px 8px; border-radius:999px; }
+.recent{ list-style:none; margin:0; padding:0; }
+.recent li{ display:flex; gap:10px; align-items:baseline; padding:8px 0; border-top:1px solid #f3ebe5; font-size:14px; }
+.recent li:first-child{ border-top:0; }
+.recent b{ color:var(--ac); min-width:56px; }
+.recent .nm{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* 写真 */
+.photo{
+  display:flex; align-items:center; justify-content:center; flex-direction:column; gap:6px;
+  width:100%; min-height:170px; border:2px dashed #e8c9b2; border-radius:16px; background:var(--acw);
+  color:#8a5a3a; font-weight:700; cursor:pointer; overflow:hidden; position:relative; padding:0; font-family:inherit;
+}
+.photo .ic{ font-size:40px; }
+.photo img{ width:100%; display:block; }
+.photo .re{ position:absolute; right:10px; bottom:10px; background:rgba(0,0,0,.6); color:#fff; padding:6px 10px; border-radius:10px; font-size:13px; }
+
+/* 探して選ぶ */
+.pick .chosen{ display:flex; align-items:center; gap:8px; padding:11px 12px; border:1.5px solid var(--ac); border-radius:12px; background:var(--acw); }
+.pick .chosen b{ flex:1; min-width:0; }
+.pick .chosen button{ border:0; background:none; font-size:18px; color:#8a7a72; padding:0 4px; }
+.pick .list{ margin-top:6px; border:1.5px solid var(--line); border-radius:12px; overflow:hidden; background:#fff; }
+.pick .list button{
+  display:block; width:100%; text-align:left; padding:11px 12px; border:0; border-top:1px solid #f3ebe5;
+  background:#fff; font:inherit; color:inherit; cursor:pointer;
+}
+.pick .list button:first-child{ border-top:0; }
+.pick .list button:active{ background:var(--acw); }
+.pick .list .add{ color:var(--ac); font-weight:700; }
+.pick .list .unk{ color:#5a4a42; }
+.pick .list small{ display:block; color:var(--sub); font-size:12px; }
+.hint{ font-size:12px; color:var(--sub); margin-top:5px; }
+details.more{ margin-top:14px; }
+.pickrow{ display:flex; gap:8px; }
+.pickrow input{ flex:1; min-width:0; }
+.pickrow .lb{ flex:none; padding:0 12px; border:1.5px solid var(--ac); border-radius:12px; background:#fff; color:var(--ac);
+  font:inherit; font-size:14px; font-weight:700; white-space:nowrap; cursor:pointer; }
+.pick .chosen .lb{ font-size:13px; color:var(--ac); font-weight:700; white-space:nowrap; }
+
+/* コピーして導入 */
+.copybar{ display:flex; align-items:flex-start; gap:10px; }
+.copybar .tx{ flex:1; min-width:0; font-size:14px; }
+.copybar .tx b{ color:var(--ac); }
+.copybar .x{ border:0; background:none; font-size:18px; color:#8a7a72; padding:0 4px; cursor:pointer; }
+
+/* 機器区分を一覧から選ぶ */
+.sheet.tall{ height:92vh; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; }
+.cl-head{ display:flex; align-items:center; gap:8px; }
+.cl-head h3{ flex:1; margin:0; }
+.cl-head button{ width:auto; padding:8px 14px; font-size:14px; }
+.cl-body{ flex:1; overflow:auto; -webkit-overflow-scrolling:touch; margin-top:8px; border:1.5px solid var(--line); border-radius:12px; }
+.cl-row{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:11px 12px; border:0; border-top:1px solid #f3ebe5;
+  background:#fff; font:inherit; color:inherit; cursor:pointer; }
+.cl-row:first-child{ border-top:0; }
+.cl-row:active{ background:var(--acw); }
+.cl-row.cur{ background:var(--acw); }
+.cl-row .nm{ flex:1; min-width:0; }
+.cl-row .nm b{ display:block; }
+.cl-row .nm small{ display:block; color:var(--sub); font-size:12px; }
+.cl-row .n{ font-size:12px; color:var(--sub); white-space:nowrap; }
+.cl-row.unk{ color:#5a4a42; font-weight:700; }
+.chips .sep{ width:1px; background:var(--line); margin:2px 2px; }
+mark{ background:#ffe1c7; color:inherit; padding:0 1px; border-radius:3px; }
+details.more summary{ font-weight:700; color:#5a4a42; cursor:pointer; padding:6px 0; }
+
+.bar{
+  position:sticky; bottom:0; background:linear-gradient(transparent,#fff6ef 30%); padding:18px 0 calc(10px + env(safe-area-inset-bottom));
+}
+
+/* 登録できた */
+.done{ text-align:center; }
+.done .big{ font-size:44px; font-weight:900; color:var(--ac); letter-spacing:.04em; line-height:1.1; margin:6px 0; }
+.label{
+  display:inline-flex; align-items:center; gap:12px; padding:12px 14px; border:1.5px dashed #b9a99f; border-radius:10px; background:#fff;
+  text-align:left; margin:8px 0;
+}
+.label img{ width:110px; height:110px; image-rendering:pixelated; }
+.label .no{ font-size:22px; font-weight:900; letter-spacing:.04em; }
+.label .nm{ font-size:13px; max-width:170px; line-height:1.35; }
+.label .pl{ font-size:11px; color:#7a6a62; margin-top:3px; }
+.seg{ display:inline-flex; border:1.5px solid var(--line); border-radius:10px; overflow:hidden; margin:4px 0 10px; }
+.seg button{ border:0; background:#fff; padding:7px 12px; font:inherit; font-size:13px; color:#5a4a42; }
+.seg button.on{ background:var(--ac); color:#fff; font-weight:700; }
+.ov{ position:fixed; inset:0; background:rgba(40,25,15,.5); display:none; align-items:flex-end; justify-content:center; z-index:100; }
+.ov.on{ display:flex; }
+.sheet{ background:#fff; width:100%; max-width:560px; border-radius:20px 20px 0 0; padding:18px 16px calc(16px + env(safe-area-inset-bottom)); max-height:88vh; overflow:auto; }
+.sheet h3{ margin:0 0 8px; font-size:17px; }
+.dup{ border:1.5px solid var(--line); border-radius:12px; padding:10px 12px; margin:6px 0; font-size:14px; }
+
+/* 機器を探す・移設・廃棄 */
+.findbar{ display:flex; gap:8px; }
+.findbar input{ flex:1; min-width:0; }
+.findbar .btn{ width:auto; padding:12px 16px; font-size:15px; }
+.res-row{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:11px 12px; margin-top:8px;
+  background:#fff; border:1.5px solid var(--line); border-radius:12px; font:inherit; color:inherit; cursor:pointer; }
+.res-row b{ color:var(--ac); min-width:56px; }
+.res-row .nm{ flex:1; min-width:0; }
+.res-row .nm div{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.res-row:disabled{ opacity:.5; }
+.pill{ display:inline-block; padding:1px 9px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap; background:#e6f4ea; color:#1d6b3a; }
+.pill.ng{ background:#fdecea; color:#b3261e; } .pill.rp{ background:#fff4e0; color:#a35a00; }
+.pill.ld{ background:#eef3ff; color:#2f4fa8; } .pill.gy{ background:#eef0f2; color:#5f6b76; }
+.devcard{ display:flex; gap:12px; align-items:center; }
+.devcard .ph{ flex:0 0 72px; width:72px; height:72px; border-radius:12px; background:var(--acw); display:flex; align-items:center; justify-content:center; font-size:30px; overflow:hidden; }
+.devcard .ph img{ width:100%; height:100%; object-fit:cover; }
+.devcard .no{ font-size:22px; font-weight:900; color:var(--ac); line-height:1.1; }
+.devcard .nm{ font-weight:700; }
+.arrow{ text-align:center; font-size:22px; color:var(--ac); margin:2px 0; }
+.choice{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.choice button{ padding:16px 10px; border:2px solid var(--line); border-radius:14px; background:#fff; font:inherit; font-weight:800; color:inherit; }
+.choice button.on{ border-color:var(--ac); background:var(--acw); color:var(--ac); }
+.choice button small{ display:block; font-weight:400; font-size:12px; color:var(--sub); margin-top:3px; }
+.btn.danger{ background:#c0392b; }
+
+/* マスタ設定 */
+.mxmenu{ display:flex; flex-direction:column; gap:10px; }
+.mxmenu button{ display:flex; align-items:center; gap:12px; padding:14px; background:#fff; border:2px solid var(--line);
+  border-radius:16px; font:inherit; color:inherit; text-align:left; cursor:pointer; }
+.mxmenu .ic{ font-size:26px; width:34px; text-align:center; }
+.mxmenu b{ display:block; font-size:16px; }
+.mxmenu span.d{ font-size:12px; color:var(--sub); }
+.mxrow{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:11px 12px; margin-top:8px;
+  background:#fff; border:1.5px solid var(--line); border-radius:12px; font:inherit; color:inherit; cursor:pointer; }
+.mxrow .nm{ flex:1; min-width:0; }
+.mxrow .nm b{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mxrow.off{ opacity:.55; }
+.chips{ display:flex; gap:6px; margin:10px 0 0; flex-wrap:wrap; }
+.chips button{ padding:6px 12px; border-radius:999px; border:1.5px solid var(--line); background:#fff; font:inherit; font-size:13px; color:#5a4a42; }
+.chips button.on{ background:var(--ac); color:#fff; border-color:var(--ac); font-weight:700; }
+.sw{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0 0; }
+.sw b{ font-size:14px; }
+.sw input{ width:22px; height:22px; accent-color:var(--ac); }
+.similar{ margin-top:8px; }
+.item{ border:1.5px solid var(--line); border-radius:12px; padding:10px; margin-bottom:10px; background:#fff; }
+.item .top{ display:flex; gap:6px; align-items:center; }
+.item .top .no{ font-weight:900; color:var(--ac); width:22px; text-align:center; }
+.item .top input{ flex:1; min-width:0; padding:10px; }
+.item .ops{ display:flex; gap:6px; align-items:center; margin-top:8px; }
+.item .ops select{ width:auto; flex:1; padding:8px 30px 8px 10px; font-size:14px; }
+.item .ops label{ display:flex; align-items:center; gap:4px; font-size:13px; white-space:nowrap; }
+.item .ops button{ border:1.5px solid var(--line); background:#fff; border-radius:10px; padding:7px 10px; font-size:15px; }
+.item .ops button:disabled{ opacity:.35; }
+.item .used{ font-size:11px; color:var(--sub); margin-top:4px; }
+.numrow{ display:flex; align-items:center; gap:8px; }
+.numrow input{ width:110px; }
+
+/* ラベルだけ印刷 */
+@media print{
+  body{ background:#fff; }
+  header, .wrap > :not(#vDone), #vDone > :not(.card), #vDone .card > :not(.printme), .ov{ display:none !important; }
+  #vDone .card{ box-shadow:none; padding:0; }
+  .label{ border:1px dashed #999; }
+  @page{ size:A4; margin:12mm; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🧰 担当者メニュー</h1>
+  <div class="who hide" id="who"></div>
+  <button type="button" id="btnHome" class="hide" onclick="goHome()">🏠</button>
+</header>
+
+<div class="wrap">
+  <div id="msg" class="msg hide"></div>
+  <div id="loading" style="text-align:center;padding:40px 0" class="sub"><span class="spin dk"></span>読み込み中…</div>
+
+  <!-- ===== ログイン ===== -->
+  <div id="vPw" class="hide">
+    <div class="card">
+      <h2>🔑 担当者用パスワード</h2>
+      <p class="sub" style="margin-top:0">部署の担当者で共通のパスワードです（現場の点検用とは別）。</p>
+      <input type="password" id="pw" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+      <div style="height:12px"></div>
+      <button class="btn" id="btnPw" onclick="doLogin()">🔓 開く</button>
+    </div>
+  </div>
+
+  <!-- ===== メニュー ===== -->
+  <div id="vHome" class="hide">
+    <div class="card">
+      <label class="l" for="fUser">🙋 あなたは</label>
+      <select id="fUser" onchange="setUser(this.value)"></select>
+      <div class="hint" id="userHint"></div>
+    </div>
+
+    <div class="tiles">
+      <button type="button" class="tile main" onclick="openIntro(false)">
+        <span class="ic">🆕</span>
+        <span class="tx"><b>機器を導入する</b><span id="nextNo">管理番号は自動で振られます</span></span>
+      </button>
+      <button type="button" class="tile wide" onclick="openFind('copy')">
+        <span class="ic">📄</span>
+        <span class="tx"><b>コピーして導入</b><span>登録済みの機器をもとに（同じ機種・買い替え）。製造番号と写真だけ入れればOK</span></span>
+      </button>
+      <button type="button" class="tile" onclick="openFind('move')"><span class="ic">🔀</span><b>移設</b><span>部署・保管場所を変える</span></button>
+      <button type="button" class="tile" onclick="openFind('disp')"><span class="ic">🗑</span><b>廃棄・紛失</b><span>使わなくなった・無くした</span></button>
+      <button type="button" class="tile" onclick="openMx()" style="grid-column:1/-1"><span class="ic">⚙️</span><b>マスタ設定</b><span>機器の区分・周期、機器区分・点検表・保管場所・メーカー</span></button>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h2>🕘 最近の導入・移設・廃棄</h2>
+      <ul class="recent" id="recent"></ul>
+    </div>
+    <p class="sub" style="text-align:center"><a id="lnkInspect" href="#" target="_top" style="color:var(--ac)">🔧 点検画面へ</a></p>
+  </div>
+
+  <!-- ===== 導入 ===== -->
+  <div id="vIntro" class="hide">
+    <div class="card"><div class="copybar" id="copyBar"></div></div>
+
+    <div class="card">
+      <h2>📷 銘板の写真<span class="req">*</span></h2>
+      <input type="file" id="fPhoto" accept="image/*" capture="environment" class="hide" onchange="onPhoto(this)">
+      <button type="button" class="photo" id="photoBox" onclick="document.getElementById('fPhoto').click()">
+        <span class="ic">📷</span><span>タップして銘板を撮る</span>
+        <span class="sub" style="font-weight:400">型番・製造番号が読めるように</span>
+      </button>
+    </div>
+
+    <div class="card">
+      <h2>🩺 機器</h2>
+      <label class="l" for="vName">機器名<span class="req">*</span></label>
+      <input type="text" id="vName" placeholder="例）ベッドサイドモニタ" autocomplete="off">
+
+      <label class="l">🏭 メーカー<span class="req">*</span></label>
+      <div class="pick" id="pkMaker"></div>
+
+      <label class="l" for="vModel">🔤 型番<span class="req">*</span></label>
+      <input type="text" id="vModel" placeholder="銘板の「型式」「MODEL」" autocomplete="off" autocapitalize="characters">
+
+      <label class="l" for="vSerial">🔢 製造番号<span class="req">*</span></label>
+      <input type="text" id="vSerial" placeholder="銘板の「製造番号」「SN」" autocomplete="off" autocapitalize="characters">
+    </div>
+
+    <div class="card">
+      <h2>📍 置き場所</h2>
+      <label class="l" for="vDept">🏢 部署<span class="req">*</span></label>
+      <select id="vDept" onchange="fillLocs()"></select>
+      <label class="l" for="vLoc">📍 保管場所<span class="req">*</span></label>
+      <select id="vLoc"></select>
+      <label class="l" for="vStart">🗓 使用開始日<span class="req">*</span></label>
+      <input type="date" id="vStart">
+    </div>
+
+    <div class="card">
+      <h2>🗂 機器区分</h2>
+      <div class="pick" id="pkCat"></div>
+      <div class="hint">わからなければ「わからない」のままでOK。あとで管理者が決めます（そのあいだ点検表は出ません）。</div>
+
+      <details class="more" id="more">
+        <summary>➕ そのほか（わかれば）</summary>
+        <label class="l" for="vClass">⚠️ クラス分類</label>
+        <select id="vClass"><option value="">—</option><option>Ⅰ</option><option>Ⅱ</option><option>Ⅲ</option><option>Ⅳ</option></select>
+        <label class="l" for="vContract">🧾 保守契約</label>
+        <select id="vContract"><option value="">—</option><option>有</option><option>無</option></select>
+        <label class="l" for="vAsset">💴 資産番号</label>
+        <input type="text" id="vAsset" placeholder="経理の資産番号（わかれば）" autocomplete="off">
+        <label class="l" for="vMemo">📝 備考</label>
+        <textarea id="vMemo" rows="2" placeholder="レンタル品、付属品など"></textarea>
+      </details>
+    </div>
+
+    <div class="bar">
+      <button class="btn" id="btnReg" onclick="submitIntro(false)">✅ 登録して管理番号を振る</button>
+      <div style="height:8px"></div>
+      <button class="btn gray" type="button" onclick="goHome()">やめる</button>
+    </div>
+  </div>
+
+  <!-- ===== 機器を探す（移設・廃棄の入口） ===== -->
+  <div id="vFind" class="hide">
+    <div class="card">
+      <h2 id="findTitle">🔍 機器を探す</h2>
+      <p class="sub hide" id="findHint" style="margin-top:0"></p>
+      <div class="findbar">
+        <input type="search" id="fq" placeholder="管理番号・機器名・型番・製造番号" autocomplete="off" enterkeyhint="search"
+               onkeydown="if(event.key==='Enter')findDev()">
+        <button class="btn" type="button" id="btnFindDev" onclick="findDev()">🔍</button>
+      </div>
+      <div id="qrRow" class="hide" style="margin-top:10px">
+        <input type="file" id="fQr" accept="image/*" capture="environment" class="hide" onchange="onQr(this)">
+        <button class="btn sub2" type="button" onclick="document.getElementById('fQr').click()">📷 QRラベルを撮って探す</button>
+      </div>
+      <div id="findRes"></div>
+    </div>
+    <button class="btn gray" type="button" id="btnFindBack" onclick="cancelFind()">やめる</button>
+  </div>
+
+  <!-- ===== 移設 ===== -->
+  <div id="vMove" class="hide">
+    <div class="card"><div class="devcard" id="mvDev"></div></div>
+    <div class="card">
+      <h2>🔀 どこへ移す？</h2>
+      <div class="sub" id="mvNow"></div>
+      <div class="arrow">⬇</div>
+      <label class="l" for="mvDept">🏢 移す先の部署<span class="req">*</span></label>
+      <select id="mvDept" onchange="fillMvLocs()"></select>
+      <label class="l" for="mvLoc">📍 移す先の保管場所<span class="req">*</span></label>
+      <select id="mvLoc"></select>
+      <label class="l" for="mvDate">🗓 移した日<span class="req">*</span></label>
+      <input type="date" id="mvDate">
+      <label class="l" for="mvMemo">📝 備考</label>
+      <input type="text" id="mvMemo" placeholder="例）病棟の再編のため" autocomplete="off">
+    </div>
+    <div class="bar">
+      <button class="btn" id="btnMove" onclick="submitMove()">✅ 移設を登録する</button>
+      <div style="height:8px"></div>
+      <button class="btn gray" type="button" onclick="openFind(S.mode)">↩️ 機器を選び直す</button>
+    </div>
+  </div>
+
+  <!-- ===== 廃棄・紛失 ===== -->
+  <div id="vDisp" class="hide">
+    <div class="card"><div class="devcard" id="dpDev"></div></div>
+    <div class="card">
+      <h2>🗑 どちらですか？</h2>
+      <div class="choice">
+        <button type="button" id="dpK1" onclick="setDispKind('廃棄')">🗑 廃棄<small>使わなくなって処分する</small></button>
+        <button type="button" id="dpK2" onclick="setDispKind('紛失')">❓ 紛失<small>見当たらない・無くした</small></button>
+      </div>
+      <label class="l" for="dpDate">🗓 日付<span class="req">*</span></label>
+      <input type="date" id="dpDate">
+      <label class="l" for="dpMemo">📝 理由・備考</label>
+      <input type="text" id="dpMemo" placeholder="例）更新のため／修理不能" autocomplete="off">
+      <div class="msg warn" style="margin:14px 0 0">⚠️ 登録すると、この機器は点検・期限の対象から外れます。廃棄のときはQRラベルをはがしてください。</div>
+    </div>
+    <div class="bar">
+      <button class="btn danger" id="btnDisp" onclick="submitDisp()">✅ 登録する</button>
+      <div style="height:8px"></div>
+      <button class="btn gray" type="button" onclick="openFind(S.mode)">↩️ 機器を選び直す</button>
+    </div>
+  </div>
+
+  <!-- ===== 移設・廃棄できた ===== -->
+  <div id="vOk" class="hide">
+    <div class="card done">
+      <div style="font-size:15px;font-weight:700;color:var(--ok)" id="okHead">🎉 登録しました</div>
+      <div class="big" id="okNo" style="font-size:36px"></div>
+      <div id="okName" style="font-weight:700"></div>
+      <div class="sub" id="okWhat" style="margin-top:4px;white-space:pre-wrap"></div>
+      <div id="okNote" style="text-align:left;margin-top:12px"></div>
+    </div>
+    <button class="btn" type="button" onclick="openFind(S.mode)" id="btnAgain">続けてほかの機器</button>
+    <div style="height:10px"></div>
+    <button class="btn gray" type="button" onclick="goHome()">🏠 メニュー</button>
+  </div>
+
+  <!-- ===== マスタ設定：メニュー ===== -->
+  <div id="vMx" class="hide">
+    <div class="card">
+      <h2>⚙️ マスタ設定</h2>
+      <p class="sub" style="margin-top:0">変えた内容は、管理者とあなた（控え）にメールで届きます。</p>
+      <div class="mxmenu">
+        <button type="button" onclick="openFind('mxdev')"><span class="ic">🩺</span><span><b>機器の区分・周期</b><span class="d">区分が「わからない」の機器を決める／この機器だけ周期を変える</span></span></button>
+        <button type="button" onclick="openMxList('cat')"><span class="ic">🗂</span><span><b>機器区分</b><span class="d">名前・使う点検表・点検周期・特定保守</span></span></button>
+        <button type="button" onclick="openMxList('chk')"><span class="ic">📋</span><span><b>点検表と点検項目</b><span class="d">項目の追加・並べ替え、点検表の複製</span></span></button>
+        <button type="button" onclick="openMxList('loc')"><span class="ic">📍</span><span><b>保管場所</b><span class="d">部署ごとの置き場所</span></span></button>
+        <button type="button" onclick="openMxList('maker')"><span class="ic">🏭</span><span><b>メーカー</b><span class="d">名前・電話番号・担当者</span></span></button>
+      </div>
+    </div>
+    <button class="btn gray" type="button" onclick="goHome()">🏠 メニュー</button>
+  </div>
+
+  <!-- ===== マスタ設定：一覧 ===== -->
+  <div id="vMxList" class="hide">
+    <div class="card">
+      <h2 id="mxlTitle"></h2>
+      <div class="findbar">
+        <input type="search" id="mxq" placeholder="🔍 名前で探す" autocomplete="off" oninput="renderMxList()">
+      </div>
+      <div class="chips" id="mxlChips"></div>
+      <div id="mxlBody"></div>
+    </div>
+    <div class="bar">
+      <button class="btn" type="button" id="btnMxNew" onclick="openMxEdit('')">＋ 新しく作る</button>
+      <div style="height:8px"></div>
+      <button class="btn gray" type="button" onclick="openMx()">↩️ マスタ設定へ</button>
+    </div>
+  </div>
+
+  <!-- ===== マスタ設定：1件 ===== -->
+  <div id="vMxEdit" class="hide">
+    <div class="card">
+      <h2 id="mxeTitle"></h2>
+      <div id="mxeBody"></div>
+    </div>
+    <div id="mxeExtra"></div>
+    <div class="bar">
+      <button class="btn" type="button" id="btnMxSave" onclick="saveMx()">💾 保存する</button>
+      <div style="height:8px"></div>
+      <button class="btn gray" type="button" onclick="openMxList(S.mx.kind)">↩️ 一覧へ</button>
+    </div>
+  </div>
+
+  <!-- ===== マスタ設定：点検項目 ===== -->
+  <div id="vMxItems" class="hide">
+    <div class="card">
+      <h2 id="mxiTitle">☑️ 点検項目</h2>
+      <p class="sub" style="margin-top:0">上から順に点検画面に出ます。点検の記録で使われた項目は消せません（名前・必須は変えられます）。</p>
+      <div id="mxiBody"></div>
+      <button class="btn sub2" type="button" onclick="addItem()">＋ 項目を足す</button>
+    </div>
+    <div class="bar">
+      <button class="btn" type="button" id="btnItems" onclick="saveItems()">💾 項目を保存する</button>
+      <div style="height:8px"></div>
+      <button class="btn gray" type="button" onclick="leaveItems()">↩️ 点検表へ</button>
+    </div>
+  </div>
+
+  <!-- ===== マスタ設定：機器の区分・周期 ===== -->
+  <div id="vMxDev" class="hide">
+    <div class="card"><div class="devcard" id="mdDev"></div></div>
+    <div class="card">
+      <h2>🗂 機器区分</h2>
+      <div class="pick" id="pkMxCat"></div>
+    </div>
+    <div class="card">
+      <h2>🔁 点検周期（この機器だけ）</h2>
+      <p class="sub" style="margin-top:0">メーカーが機種ごとに決めた周期があれば入れてください。空なら機器区分の周期を使います。</p>
+      <label class="l" for="mdOvD">✅ 部署点検</label>
+      <div class="numrow"><input type="number" id="mdOvD" min="1" max="120" inputmode="numeric"><span>か月</span><span class="sub" id="mdBaseD"></span></div>
+      <label class="l" for="mdOvM">🛠 業者点検</label>
+      <div class="numrow"><input type="number" id="mdOvM" min="1" max="120" inputmode="numeric"><span>か月</span><span class="sub" id="mdBaseM"></span></div>
+      <div class="msg warn hide" id="mdNoCol" style="margin:12px 0 0">⚠️ 周期の上書きの列がまだありません。情報システム課に staffMasterSetup の実行を頼んでください（区分は保存できます）。</div>
+    </div>
+    <div class="bar">
+      <button class="btn" type="button" id="btnMxDev" onclick="saveMxDev()">💾 保存する</button>
+      <div style="height:8px"></div>
+      <button class="btn gray" type="button" onclick="openFind('mxdev')">↩️ 機器を選び直す</button>
+    </div>
+  </div>
+
+  <!-- ===== 登録できた ===== -->
+  <div id="vDone" class="hide">
+    <div class="card done">
+      <div style="font-size:15px;font-weight:700;color:var(--ok)">🎉 登録しました</div>
+      <div class="big" id="dNo"></div>
+      <div id="dName" style="font-weight:700"></div>
+      <div class="sub" id="dWhere"></div>
+      <div id="dNote" style="text-align:left;margin-top:12px"></div>
+    </div>
+
+    <div class="card done">
+      <h2 style="text-align:left">🏷 QRラベル</h2>
+      <div class="seg" role="group" aria-label="QRの中身">
+        <button type="button" id="mNo" onclick="setQrMode('no')">🏷 管理番号のみ</button>
+        <button type="button" id="mUrl" onclick="setQrMode('url')">🔗 点検画面のURL</button>
+      </div>
+      <div class="printme"><div class="label" id="dLabel"></div></div>
+      <div class="sub" style="margin:4px 0 12px">QRラベルを刷って、機器に貼ってください。中身はマスタ管理の「QRラベル」と同じ設定です。</div>
+      <button class="btn sub2" type="button" onclick="window.print()">🖨 ラベルを印刷</button>
+    </div>
+
+    <button class="btn" type="button" onclick="openIntro(true)">🆕 同じ機種をもう1台（写真・製造番号だけ入れ直す）</button>
+    <div style="height:10px"></div>
+    <div class="row2">
+      <button class="btn sub2" type="button" onclick="openIntro(false)">🆕 別の機器</button>
+      <button class="btn gray" type="button" onclick="goHome()">🏠 メニュー</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 同じ機器がありそう ===== -->
+<div class="ov" id="ovDup">
+  <div class="sheet">
+    <h3>⚠️ 同じ型番・製造番号の機器があります</h3>
+    <p class="sub" style="margin-top:0">二重に登録していないか確かめてください。</p>
+    <div id="dupList"></div>
+    <div style="height:10px"></div>
+    <button class="btn gray" type="button" onclick="closeDup()">↩️ 戻って確かめる</button>
+    <div style="height:8px"></div>
+    <button class="btn" type="button" onclick="closeDup();submitIntro(true)">別の機器なので登録する</button>
+  </div>
+</div>
+
+<!-- ===== 機器区分を一覧から選ぶ ===== -->
+<div class="ov" id="ovCat" onclick="if(event.target===this)closeCatList()">
+  <div class="sheet tall" role="dialog" aria-labelledby="clTitle">
+    <div class="cl-head">
+      <h3 id="clTitle">🗂 機器区分を選ぶ</h3>
+      <button type="button" class="btn gray" onclick="closeCatList()">✖ 閉じる</button>
+    </div>
+    <input type="search" id="clq" placeholder="🔍 区分名・点検表名で探す" autocomplete="off" oninput="renderCatList()" style="margin-top:10px">
+    <div class="chips" id="clChips"></div>
+    <div class="sub" id="clCount" style="margin-top:8px"></div>
+    <div class="cl-body" id="clBody"></div>
+  </div>
+</div>
+
+<script>
+var APP_URL = <?!= JSON.stringify(navUrl) ?>;
+var INSP_URL = <?!= JSON.stringify(inspUrl) ?>;   // 点検画面（Cloudflare 版。USER_URL）
+</script>
+<script>
+var S = { token:'', ctx:null, user:'', photo:null, maker:null, cat:null, last:null, qrMode:'no',
+          copy:null, findBack:'', cl:{ target:'', filter:'all', sort:'name' } };
+var OV_D = '部署点検周期(上書き)', OV_M = '業者点検周期(上書き)';
+var TK = 'mkdx_staff_tk', UK = 'mkdx_staff_user';
+
+function $(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function ls(k, v){
+  try{ if (v === undefined) return localStorage.getItem(k) || ''; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){}
+  return '';
+}
+function msg(t, kind){
+  var e = $('msg');
+  if (!t){ e.classList.add('hide'); return; }
+  e.textContent = t; e.className = 'msg ' + (kind || 'err');
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+function show(id){
+  ['vPw','vHome','vIntro','vDone','vFind','vMove','vDisp','vOk','vMx','vMxList','vMxEdit','vMxItems','vMxDev'].forEach(function(v){ $(v).classList.toggle('hide', v !== id); });
+  $('loading').classList.add('hide');
+  $('btnHome').classList.toggle('hide', id === 'vPw' || id === 'vHome');
+  window.scrollTo(0, 0);
+}
+function busy(el, on, label){ el.disabled = on; el.innerHTML = on ? '<span class="spin"></span>' + label : label; }
+function authFail(e){
+  if (String(e && e.message).indexOf('AUTH') >= 0){ ls(TK, null); S.token = ''; show('vPw'); msg('🔑 もう一度パスワードを入れてください'); return true; }
+  return false;
+}
+
+/* ---------- ログイン ---------- */
+window.addEventListener('DOMContentLoaded', function(){
+  $('lnkInspect').href = INSP_URL || APP_URL;
+  // 赤くなった欄は、直し始めたら戻す
+  ['vName','vModel','vSerial','vDept','vLoc','vStart'].forEach(function(id){
+    $(id).addEventListener('input', function(){ this.classList.remove('bad'); });
+    $(id).addEventListener('change', function(){ this.classList.remove('bad'); });
+  });
+  var t = ls(TK);
+  if (!t){ show('vPw'); return; }
+  S.token = t;
+  google.script.run
+    .withSuccessHandler(function(ok){ if (ok) loadCtx(); else { ls(TK, null); show('vPw'); } })
+    .withFailureHandler(function(){ show('vPw'); })
+    .staffPing(t);
+});
+
+function doLogin(){
+  var pw = $('pw').value, el = $('btnPw');
+  if (!pw) return;
+  busy(el, true, '🔓 開く'); msg('');
+  google.script.run
+    .withSuccessHandler(function(r){
+      busy(el, false, '🔓 開く');
+      if (!r.ok){ msg(r.why || '🙅 パスワードが違います'); return; }
+      S.token = r.token; ls(TK, r.token); $('pw').value = '';
+      $('loading').classList.remove('hide'); $('vPw').classList.add('hide');
+      loadCtx();
+    })
+    .withFailureHandler(function(e){ busy(el, false, '🔓 開く'); msg('⚠️ ' + e.message); })
+    .staffLogin(pw);
+}
+
+function loadCtx(cb){
+  google.script.run
+    .withSuccessHandler(function(c){
+      S.ctx = c;
+      renderHome();
+      if (cb) cb(); else show('vHome');
+    })
+    .withFailureHandler(function(e){ if (!authFail(e)){ show('vHome'); msg('⚠️ ' + e.message); } })
+    .apiStaffContext(S.token);
+}
+
+/* ---------- メニュー ---------- */
+function renderHome(){
+  var c = S.ctx;
+  var sel = $('fUser');
+  sel.innerHTML = '<option value="">👇 名前を選んでください</option>' + c.users.map(function(u){
+    return '<option value="' + esc(u.id) + '">' + esc(u.name) + (u.dept ? '（' + esc(u.dept) + '）' : '') + '</option>';
+  }).join('');
+  var saved = ls(UK);
+  if (saved && c.users.some(function(u){ return u.id === saved; })) sel.value = saved;
+  setUser(sel.value, true);
+  $('nextNo').textContent = c.next ? '次の管理番号は ' + c.next : '管理番号は自動で振られます';
+  $('recent').innerHTML = c.recent.length ? c.recent.map(function(r){
+    return '<li><b>' + esc(r.kanriNo) + '</b><span class="nm">' + (r.act ? '<span class="sub">' + esc(r.act) + '</span> ' : '') + esc(r.name) + '<span class="sub">　' + esc(r.dept) + '</span></span>'
+      + '<span class="sub">' + esc(r.at) + '</span></li>';
+  }).join('') : '<li class="sub">（まだありません）</li>';
+}
+
+function curUser(){ return (S.ctx.users || []).filter(function(u){ return u.id === S.user; })[0] || null; }
+
+function setUser(id, quiet){
+  S.user = id || '';
+  if (!quiet) ls(UK, S.user);
+  var u = curUser();
+  $('who').classList.toggle('hide', !u);
+  $('who').innerHTML = u ? '🙋 ' + esc(u.name) + '<br>' + esc(u.dept) : '';
+  var h = '';
+  if (!u) h = '登録した人として記録に残ります。';
+  else if (!u.mail) h = '⚠️ メールアドレスが登録されていないので、控えのメールは届きません（ユーザーマスタの「' + esc(S.ctx.mailCol) + '」）';
+  else h = '✉️ 控えは ' + esc(u.mail) + ' に届きます';
+  $('userHint').innerHTML = h;
+}
+
+function goHome(){ msg(''); show('vHome'); }
+
+/* =============================================================
+ *  導入
+ * ============================================================= */
+function openIntro(same){
+  msg('');
+  if (!S.user){ show('vHome'); msg('🙋 先に「あなたは」で名前を選んでください'); $('fUser').focus(); return; }
+  var c = S.ctx, u = curUser();
+  if (!same || !S.last){
+    $('vName').value = ''; $('vModel').value = ''; $('vSerial').value = '';
+    $('vClass').value = ''; $('vContract').value = ''; $('vAsset').value = ''; $('vMemo').value = '';
+    $('vStart').value = c.today;
+    S.maker = null; S.cat = null; S.copy = null;
+    $('more').open = false;
+    fillDepts(u ? u.deptId : '');
+  } else {
+    // 同じ機種をもう1台：写真・製造番号・資産番号だけ空にする
+    $('vSerial').value = ''; $('vAsset').value = '';
+  }
+  S.photo = null;
+  $('fPhoto').value = '';
+  paintPhoto();
+  paintCopy();
+  renderPick('pkMaker'); renderPick('pkCat');
+  ['vName','vModel','vSerial','vDept','vLoc','vStart'].forEach(function(id){ $(id).classList.remove('bad'); });
+  $('btnReg').innerHTML = '✅ 登録して管理番号を振る' + (c.next ? '（' + esc(c.next) + '）' : '');
+  show('vIntro');
+  if (same) setTimeout(function(){ $('fPhoto').click(); }, 200);
+}
+
+function fillDepts(deptId){
+  $('vDept').innerHTML = '<option value="">👇 選んでください</option>' + S.ctx.depts.map(function(d){
+    return '<option value="' + esc(d.id) + '"' + (d.id === deptId ? ' selected' : '') + '>' + esc(d.name) + '</option>';
+  }).join('');
+  fillLocs();
+}
+function fillLocs(){
+  var dept = $('vDept').value, cur = $('vLoc').value;
+  var list = S.ctx.locs.filter(function(l){ return !dept || l.deptId === dept; });
+  $('vLoc').innerHTML = '<option value="">👇 選んでください</option>' + list.map(function(l){
+    return '<option value="' + esc(l.id) + '"' + (l.id === cur ? ' selected' : '') + '>' + esc(l.name) + (l.site ? '（' + esc(l.site) + '）' : '') + '</option>';
+  }).join('');
+  if (list.length === 1) $('vLoc').value = list[0].id;
+}
+
+/* ---------- 写真（端末の中で小さくしてから送る） ---------- */
+function onPhoto(inp){
+  var f = inp.files && inp.files[0];
+  if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      var max = 1600, w = img.naturalWidth, h = img.naturalHeight;
+      var r = Math.min(1, max / Math.max(w, h));
+      var cv = document.createElement('canvas');
+      cv.width = Math.round(w * r); cv.height = Math.round(h * r);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      var url = cv.toDataURL('image/jpeg', 0.82);
+      S.photo = { url: url, mime: 'image/jpeg', data: url.split(',')[1] };
+      paintPhoto();
+    };
+    img.onerror = function(){ msg('⚠️ この写真は読めませんでした。もう一度撮ってください'); };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(f);
+}
+function paintPhoto(){
+  var b = $('photoBox');
+  if (S.photo){
+    b.innerHTML = '<img src="' + S.photo.url + '" alt="銘板の写真"><span class="re">📷 撮り直す</span>';
+    b.style.borderStyle = 'solid';
+  } else {
+    b.innerHTML = '<span class="ic">📷</span><span>タップして銘板を撮る</span>'
+      + '<span class="sub" style="font-weight:400">型番・製造番号が読めるように</span>';
+    b.style.borderStyle = 'dashed';
+  }
+}
+
+/* ---------- 探して選ぶ（メーカー・機器区分） ---------- */
+var PK = {
+  pkMaker: { key:'maker', list:function(){ return S.ctx.makers; }, ph:'🔍 メーカー名で探す', add:true, unk:false },
+  pkCat  : { key:'cat',   list:function(){ return S.ctx.cats; },   ph:'🔍 機器区分を探す（例：モニタ、除細動）', add:false, unk:true, cl:true }
+};
+function norm(s){ return String(s || '').normalize('NFKC').toLowerCase().replace(/[\s\-‐－ー_・（）()]/g, ''); }
+
+function renderPick(id){
+  var p = PK[id], box = $(id), cur = S[p.key];
+  if (cur){
+    var sub = '';
+    if (p.key === 'cat' && cur.id){
+      sub = [cur.sheet ? '📋 ' + cur.sheet : '', cur.dept ? '部署点検 ' + cur.dept + 'か月' : '', cur.maker ? '業者点検 ' + cur.maker + 'か月' : '',
+             cur.tokutei ? '⭐ 特定保守' : ''].filter(String).join('　');
+    }
+    box.innerHTML = '<div class="chosen"><b>' + esc(cur.name) + (cur.isNew ? ' <span class="soon">新しく追加</span>' : '')
+      + (sub ? '<small class="sub" style="display:block;font-weight:400">' + esc(sub) + '</small>' : '') + '</b>'
+      + (p.cl ? '<button type="button" class="lb" onclick="openCatList(\'' + id + '\')">📚 一覧</button>' : '')
+      + '<button type="button" aria-label="選び直す" onclick="clearPick(\'' + id + '\')">✖</button></div>';
+    return;
+  }
+  // 機器区分は、何も選ばなければ「わからない」
+  var inp = '<input type="text" placeholder="' + esc(p.ph) + '" autocomplete="off" oninput="filterPick(\'' + id + '\', this.value)" onfocus="filterPick(\'' + id + '\', this.value)">';
+  box.innerHTML = (p.cl ? '<div class="pickrow">' + inp + '<button type="button" class="lb" onclick="openCatList(\'' + id + '\')">📚 一覧から</button></div>' : inp)
+    + '<div class="list hide"></div>'
+    + (p.unk ? '<div class="hint">いまは「❓ わからない」になっています</div>' : '');
+}
+function filterPick(id, q){
+  var p = PK[id], box = $(id), list = box.querySelector('.list');
+  var n = norm(q), all = p.list();
+  var hits = n ? all.filter(function(x){ return norm(x.name).indexOf(n) >= 0; }) : all.slice(0, 0);
+  hits.sort(function(a, b){ return (norm(a.name).indexOf(n) === 0 ? 0 : 1) - (norm(b.name).indexOf(n) === 0 ? 0 : 1); });
+  var h = hits.slice(0, 8).map(function(x){
+    var sub = p.cl ? [x.sheet || x.chkName, x.dept ? '部署点検 ' + x.dept + 'か月' : ''].filter(String).join('　') : '';
+    return '<button type="button" onclick="choosePick(\'' + id + '\',\'' + esc(x.id) + '\')">' + esc(x.name)
+      + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</button>';
+  }).join('');
+  if (hits.length > 8) h += '<button type="button" disabled><small>ほか ' + (hits.length - 8) + ' 件。もう少し詳しく入れてください</small></button>';
+  var exact = all.some(function(x){ return norm(x.name) === n; });
+  if (p.add && q.trim() && !exact) h += '<button type="button" class="add" onclick="addMaker()">＋「' + esc(q.trim()) + '」を新しいメーカーとして追加</button>';
+  if (p.cl && n) h += '<button type="button" class="add" onclick="openCatList(\'' + id + '\')">📚 一覧から探す（全 ' + all.length + ' 件）</button>';
+  if (p.unk) h += '<button type="button" class="unk" onclick="clearPick(\'' + id + '\', true)">❓ わからない（あとで管理者が決める）</button>';
+  list.innerHTML = h;
+  list.classList.toggle('hide', !h);
+}
+function choosePick(id, val){
+  var p = PK[id];
+  S[p.key] = p.list().filter(function(x){ return x.id === val; })[0] || null;
+  renderPick(id);
+  if (id === 'pkMxCat') paintBase();
+}
+function clearPick(id, keepClosed){
+  S[PK[id].key] = null;
+  renderPick(id);
+  if (id === 'pkMxCat') paintBase();
+  if (!keepClosed){ var i = $(id).querySelector('input'); if (i) i.focus(); }
+}
+function addMaker(){
+  var q = $('pkMaker').querySelector('input').value.trim();
+  if (!q) return;
+  S.maker = { id:'', name:q, isNew:true };
+  renderPick('pkMaker');
+}
+
+/* ---------- 送る ---------- */
+function collect(){
+  var v = {
+    '機器名': $('vName').value.trim(),
+    'メーカーID': S.maker && S.maker.id ? S.maker.id : '',
+    'メーカー名': S.maker ? S.maker.name : '',
+    '型番': $('vModel').value.trim(),
+    '製造番号': $('vSerial').value.trim(),
+    '部署ID': $('vDept').value,
+    '保管場所ID': $('vLoc').value,
+    '使用開始日': $('vStart').value,
+    '機器区分ID': S.cat ? S.cat.id : '',
+    'クラス分類': $('vClass').value,
+    '保守契約有無': $('vContract').value,
+    '資産番号': $('vAsset').value.trim(),
+    '備考': $('vMemo').value.trim()
+  };
+  // コピーして導入：もとの機器の「この機器だけの周期」も写す
+  if (S.copy){ v[OV_D] = S.copy.ovDept || ''; v[OV_M] = S.copy.ovMaker || ''; }
+  var bad = [];
+  [['vName','機器名'],['vModel','型番'],['vSerial','製造番号'],['vDept','部署'],['vLoc','保管場所'],['vStart','使用開始日']].forEach(function(x){
+    var el = $(x[0]), ng = !String(el.value).trim();
+    el.classList.toggle('bad', ng);
+    if (ng) bad.push(x[1]);
+  });
+  if (!S.maker) bad.splice(1, 0, 'メーカー');
+  if (!S.photo) bad.unshift('銘板の写真');
+  return { v: v, bad: bad };
+}
+
+function submitIntro(force){
+  var c = collect();
+  if (c.bad.length){ msg('✏️ 入っていない項目があります：' + c.bad.join('・')); return; }
+  var el = $('btnReg'), label = el.innerHTML;
+  busy(el, true, '登録しています…'); msg('');
+  google.script.run
+    .withSuccessHandler(function(r){
+      busy(el, false, label);
+      if (r.dup){ showDup(r.dup); return; }
+      S.last = r;
+      renderDone(r);
+      // 次の番号と最近の導入を取り直しておく（画面はそのまま）
+      loadCtx(function(){});
+    })
+    .withFailureHandler(function(e){
+      busy(el, false, label);
+      if (!authFail(e)) msg('⚠️ 登録できませんでした\n' + e.message);
+    })
+    .apiStaffRegister(S.token, { userId:S.user, values:c.v, photo:{ mime:S.photo.mime, data:S.photo.data }, force:!!force,
+                                 copyFrom:S.copy ? S.copy.kanriNo : '' });
+}
+
+function showDup(list){
+  $('dupList').innerHTML = list.map(function(d){
+    return '<div class="dup"><b>' + esc(d.kanriNo) + '</b>　' + esc(d.name) + '<div class="sub">' + esc(d.dept) + '　' + esc(d.status) + '</div></div>';
+  }).join('');
+  $('ovDup').classList.add('on');
+}
+function closeDup(){ $('ovDup').classList.remove('on'); }
+
+/* ---------- コピーして導入 ---------- */
+function pickCopy(no){
+  $('findRes').innerHTML = '<div class="sub" style="margin-top:10px"><span class="spin dk"></span>読み込み中…</div>';
+  google.script.run
+    .withSuccessHandler(function(d){ $('findRes').innerHTML = ''; applyCopy(d); })
+    .withFailureHandler(function(e){ $('findRes').innerHTML = ''; if (!authFail(e)) msg('⚠️ ' + e.message); })
+    .apiStaffCopy(S.token, no);
+}
+
+// 写すもの：機器名・メーカー・型番・機器区分・クラス分類・保守契約・この機器だけの周期
+// 写さないもの：製造番号・資産番号・写真・使用開始日・備考。部署は今のまま（同じ部署なら保管場所も写す）
+function applyCopy(d){
+  var c = S.ctx, notes = [];
+  if (S.findBack !== 'intro') openIntro(false);
+  $('vName').value = d.name;
+  $('vModel').value = d.model;
+  if (d.makerId) S.maker = c.makers.filter(function(m){ return m.id === d.makerId; })[0] || { id:d.makerId, name:d.maker };
+  else S.maker = d.maker ? { id:'', name:d.maker, isNew:true } : null;
+  S.cat = null;
+  if (d.catId){
+    S.cat = c.cats.filter(function(x){ return x.id === d.catId; })[0] || null;
+    if (!S.cat) notes.push('🗂 機器区分「' + (d.catName || d.catId) + '」は今は使われていない（無効）ので、選び直してください');
+  }
+  $('vClass').value = d.cls || '';
+  $('vContract').value = d.contract || '';
+  if (d.cls || d.contract) $('more').open = true;
+  if (!$('vDept').value){ fillDepts(d.deptId); }
+  if ($('vDept').value === d.deptId && d.locId && $('vLoc').querySelector('option[value="' + d.locId.replace(/"/g, '') + '"]')) $('vLoc').value = d.locId;
+  S.copy = d;
+  renderPick('pkMaker'); renderPick('pkCat');
+  paintCopy();
+  ['vName','vModel','vDept','vLoc'].forEach(function(id){ $(id).classList.remove('bad'); });
+  show('vIntro');
+  msg('📄 ' + d.kanriNo + ' をコピーしました。銘板の写真と製造番号を入れてください' + (notes.length ? '\n' + notes.join('\n') : ''), notes.length ? 'warn' : 'ok');
+}
+
+function paintCopy(){
+  var d = S.copy, b = $('copyBar');
+  if (!d){
+    b.innerHTML = '<button class="btn sub2" type="button" onclick="openFind(\'copy\', \'intro\')">📄 登録済みの機器からコピーする</button>';
+    return;
+  }
+  var ov = [d.ovDept ? '部署点検 ' + d.ovDept + 'か月' : '', d.ovMaker ? '業者点検 ' + d.ovMaker + 'か月' : ''].filter(String).join('・');
+  b.innerHTML = '<div class="tx">📄 <b>' + esc(d.kanriNo) + '</b> ' + esc(d.name) + ' をコピー'
+    + (d.status === '廃棄' || d.status === '紛失' ? '<span class="sub">（' + esc(d.status) + '）</span>' : '')
+    + '<div class="sub">製造番号・資産番号・写真は入れ直してください</div>'
+    + (ov ? '<div class="sub">🔁 この機器だけの周期（' + esc(ov) + '）も写します</div>' : '') + '</div>'
+    + '<button type="button" class="x" aria-label="コピーをやめる" title="コピーのもとを外す（入れた内容はそのまま）" onclick="S.copy=null;paintCopy()">✖</button>';
+}
+
+/* ---------- 機器区分を一覧から選ぶ（別窓） ---------- */
+function catInfo(x){
+  var base = (S.ctx.cats || []).filter(function(c){ return c.id === x.id; })[0] || {};
+  return { sheet: x.sheet || x.chkName || base.sheet || '', dept: x.dept || '', maker: x.maker || '', tok: !!x.tokutei,
+           devs: x.devs != null ? x.devs : (base.devs || 0), depts: base.depts || [] };
+}
+function clDept(){
+  if (S.cl.target === 'pkCat' && $('vDept').value) return $('vDept').value;
+  var u = curUser(); return u ? u.deptId : '';
+}
+function openCatList(id){
+  S.cl.target = id; S.cl.filter = 'all';
+  var i = $(id).querySelector('input');
+  $('clq').value = i ? i.value.trim() : '';
+  var dl = $(id).querySelector('.list'); if (dl) dl.classList.add('hide');
+  renderCatList();
+  $('ovCat').classList.add('on');
+  document.body.style.overflow = 'hidden';
+  $('clBody').scrollTop = 0;
+}
+function closeCatList(){ $('ovCat').classList.remove('on'); document.body.style.overflow = ''; }
+function setCl(k, v){ S.cl[k] = v; renderCatList(); $('clBody').scrollTop = 0; }
+function hl(text, q){
+  var t = String(text || ''), raw = String(q || '').trim();
+  if (!raw) return esc(t);
+  var i = t.toLowerCase().indexOf(raw.toLowerCase());
+  if (i < 0) return esc(t);
+  return esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + raw.length)) + '</mark>' + esc(t.slice(i + raw.length));
+}
+function renderCatList(){
+  var id = S.cl.target, all = PK[id].list(), raw = $('clq').value, q = norm(raw), dp = clDept();
+  var cur = S[PK[id].key];
+  var info = {}; all.forEach(function(x){ info[x.id] = catInfo(x); });
+  var nMine = dp ? all.filter(function(x){ return info[x.id].depts.indexOf(dp) >= 0; }).length : 0;
+  var nTok = all.filter(function(x){ return info[x.id].tok; }).length;
+  var dName = ((S.ctx.depts || []).filter(function(d){ return d.id === dp; })[0] || {}).name || 'うちの部署';
+  var chip = function(k, v, label){ return '<button type="button" class="' + (S.cl[k] === v ? 'on' : '') + '" onclick="setCl(\'' + k + '\',\'' + v + '\')">' + label + '</button>'; };
+  $('clChips').innerHTML = chip('filter', 'all', 'すべて ' + all.length)
+    + (nMine ? chip('filter', 'mine', '🏢 ' + esc(dName) + 'で使用中 ' + nMine) : '')
+    + (nTok ? chip('filter', 'tok', '⭐ 特定保守 ' + nTok) : '')
+    + '<span class="sep"></span>'
+    + chip('sort', 'name', 'あいうえお順') + chip('sort', 'devs', '台数の多い順');
+  var list = all.filter(function(x){
+    var f = info[x.id];
+    if (S.cl.filter === 'mine' && f.depts.indexOf(dp) < 0) return false;
+    if (S.cl.filter === 'tok' && !f.tok) return false;
+    if (!q) return true;
+    return norm(x.name).indexOf(q) >= 0 || norm(f.sheet).indexOf(q) >= 0;
+  });
+  if (S.cl.sort === 'devs') list.sort(function(a, b){ return (info[b.id].devs - info[a.id].devs) || a.name.localeCompare(b.name, 'ja'); });
+  else list.sort(function(a, b){ return a.name.localeCompare(b.name, 'ja'); });
+  $('clCount').textContent = (q || S.cl.filter !== 'all') ? list.length + ' 件' : '全 ' + list.length + ' 件。タップで選びます';
+  var h = '<button type="button" class="cl-row unk' + (cur ? '' : ' cur') + '" onclick="pickCl(\'\')">❓ わからない（あとで管理者が決める）</button>';
+  h += list.map(function(x){
+    var f = info[x.id];
+    var sub = [f.sheet ? '📋 ' + f.sheet : '📋 点検表なし', f.dept ? '部署 ' + f.dept + 'か月' : '', f.maker ? '業者 ' + f.maker + 'か月' : ''].filter(String).join('　');
+    return '<button type="button" class="cl-row' + (cur && cur.id === x.id ? ' cur' : '') + '" onclick="pickCl(\'' + esc(x.id) + '\')">'
+      + '<span class="nm"><b>' + (f.tok ? '⭐ ' : '') + hl(x.name, raw) + '</b><small>' + hl(sub, raw) + '</small></span>'
+      + '<span class="n">' + f.devs + '台</span></button>';
+  }).join('');
+  if (!list.length) h += '<p class="sub" style="padding:12px;margin:0">「' + esc(raw) + '」に当たる機器区分はありません。言葉を短くするか、「わからない」で登録してください。</p>';
+  $('clBody').innerHTML = h;
+}
+function pickCl(cid){
+  var id = S.cl.target;
+  closeCatList();
+  if (cid) choosePick(id, cid); else clearPick(id, true);
+}
+
+/* ---------- 登録できた ---------- */
+function renderDone(r){
+  $('dNo').textContent = r.kanriNo;
+  $('dName').textContent = r.name;
+  $('dWhere').textContent = [r.dept, r.loc].filter(String).join('・') + (r.catName ? '　🗂 ' + r.catName : '　🗂 機器区分は未設定');
+  var n = [];
+  if (r.mail && r.mail.skipped) n.push('<div class="msg warn">✉️ ' + esc(r.mail.skipped) + '</div>');
+  else if (r.mail) n.push('<div class="msg ok">✉️ ' + r.mail.ok.length + ' 人にお知らせしました' + (r.mail.ng.length ? '\n⚠️ 送れなかった：' + esc(r.mail.ng.join('、')) : '') + '</div>');
+  if (r.photo === 'ng') n.push('<div class="msg warn">📷 写真を保存できませんでした。マスタ管理の機器から入れ直してください</div>');
+  if (r.newMaker) n.push('<div class="msg ok">🏭 メーカー「' + esc(r.newMaker) + '」を追加しました</div>');
+  $('dNote').innerHTML = n.join('');
+  try{ var m = localStorage.getItem('mkdx_qr_mode'); if (m === 'url' || m === 'no') S.qrMode = m; }catch(e){}
+  paintLabel();
+  show('vDone');
+}
+/* =============================================================
+ *  移設・廃棄
+ * ============================================================= */
+function stPill(s){
+  var p = '', ic = '✅';
+  if (s === '廃棄' || s === '紛失'){ p = 'gy'; ic = '🗑'; }
+  else if (s === '故障中'){ p = 'ng'; ic = '🔧'; }
+  else if (s === '修理中'){ p = 'rp'; ic = '🛠'; }
+  else if (s === '貸出中'){ p = 'ld'; ic = '📤'; }
+  return '<span class="pill ' + p + '">' + ic + ' ' + esc(s || '—') + '</span>';
+}
+
+function openFind(mode, back){
+  msg('');
+  if (!S.user){ show('vHome'); msg('🙋 先に「あなたは」で名前を選んでください'); $('fUser').focus(); return; }
+  S.mode = mode; S.dev = null;
+  S.findBack = back || '';
+  $('findTitle').textContent = mode === 'move' ? '🔀 移設する機器を探す'
+                             : mode === 'mxdev' ? '🩺 区分・周期を直す機器を探す'
+                             : mode === 'copy' ? '📄 コピーのもとにする機器を探す' : '🗑 廃棄・紛失する機器を探す';
+  $('findHint').classList.toggle('hide', mode !== 'copy');
+  $('findHint').textContent = '同じ機種の登録済みの機器を選ぶと、機器名・メーカー・型番・機器区分などを写します。'
+    + '廃棄した機器も選べます（買い替えのとき）。';
+  $('btnFindBack').textContent = S.findBack === 'intro' ? '↩️ 導入の画面に戻る' : 'やめる';
+  $('fq').value = ''; $('findRes').innerHTML = '';
+  // QRの写真から読むのは、ブラウザが対応しているときだけ（Android の Chrome など）
+  $('qrRow').classList.toggle('hide', !('BarcodeDetector' in window));
+  show('vFind');
+  setTimeout(function(){ $('fq').focus(); }, 150);
+}
+
+// QRの中身は「A1403」か「…?id=A1403」
+function qrToNo(t){
+  t = String(t || '').trim();
+  var m = t.match(/[?&]id=([^&#]+)/);
+  return m ? decodeURIComponent(m[1]) : t;
+}
+
+function onQr(inp){
+  var f = inp.files && inp.files[0];
+  inp.value = '';
+  if (!f) return;
+  try{
+    var det = new BarcodeDetector({ formats:['qr_code'] });
+    createImageBitmap(f).then(function(bmp){ return det.detect(bmp); }).then(function(list){
+      if (!list || !list.length){ msg('📷 QRが読めませんでした。もう少し近づいて撮るか、管理番号を入れてください'); return; }
+      $('fq').value = qrToNo(list[0].rawValue);
+      findDev();
+    }).catch(function(){ msg('📷 QRが読めませんでした。管理番号を入れてください'); });
+  }catch(e){ msg('📷 このスマホではQRを読めません。管理番号を入れてください'); }
+}
+
+function cancelFind(){
+  if (S.findBack === 'intro'){ msg(''); show('vIntro'); return; }
+  goHome();
+}
+
+function findDev(){
+  var q = qrToNo($('fq').value);
+  if (!q){ $('fq').focus(); return; }
+  var el = $('btnFindDev');
+  busy(el, true, ''); msg('');
+  $('findRes').innerHTML = '<div class="sub" style="margin-top:10px"><span class="spin dk"></span>探しています…</div>';
+  google.script.run
+    .withSuccessHandler(function(r){
+      busy(el, false, '🔍');
+      if (r.exact){ pickDev(r.exact); return; }
+      if (!r.items.length){ $('findRes').innerHTML = '<p class="sub" style="margin:10px 0 0">「' + esc(r.q) + '」に当たる機器はありません。</p>'; return; }
+      $('findRes').innerHTML = '<div class="sub" style="margin-top:10px">候補 ' + r.total + ' 台' + (r.total > r.items.length ? '（先頭の ' + r.items.length + ' 台。言葉を足して絞ってください）' : '') + '</div>'
+        + r.items.map(function(d){
+            var gone = S.mode !== 'copy' && (d.status === '廃棄' || d.status === '紛失');
+            return '<button type="button" class="res-row" ' + (gone ? 'disabled ' : '') + 'onclick="pickDev(\'' + esc(d.kanriNo) + '\')">'
+              + '<b>' + esc(d.kanriNo) + '</b><span class="nm"><div>' + esc(d.name) + '</div>'
+              + '<div class="sub">' + esc([d.dept, d.loc].filter(String).join('・')) + '</div></span>' + stPill(d.status) + '</button>';
+          }).join('');
+    })
+    .withFailureHandler(function(e){ busy(el, false, '🔍'); $('findRes').innerHTML = ''; if (!authFail(e)) msg('⚠️ ' + e.message); })
+    .apiStaffSearch(S.token, q);
+}
+
+function pickDev(no){
+  msg('');
+  if (S.mode === 'copy'){ pickCopy(no); return; }
+  $('findRes').innerHTML = '<div class="sub" style="margin-top:10px"><span class="spin dk"></span>読み込み中…</div>';
+  google.script.run
+    .withSuccessHandler(function(d){
+      $('findRes').innerHTML = '';
+      if (S.mode === 'mxdev'){ openMxDev(d); return; }
+      if (d.gone){ msg('🗑 ' + d.kanriNo + ' はもう「' + d.status + '」です'); return; }
+      S.dev = d;
+      var card = '<div class="ph">' + (d.thumb ? '<img src="' + d.thumb + '" alt="">' : '🩺') + '</div>'
+        + '<div style="min-width:0"><div class="no">' + esc(d.kanriNo) + '</div><div class="nm">' + esc(d.name) + '</div>'
+        + '<div class="sub">' + esc([d.maker, d.model].filter(String).join('　')) + '</div>'
+        + '<div class="sub">' + esc(d.dept) + '・' + esc(d.loc) + '　' + stPill(d.status) + '</div></div>';
+      if (S.mode === 'move') openMove(card); else openDisp(card);
+    })
+    .withFailureHandler(function(e){ $('findRes').innerHTML = ''; if (!authFail(e)) msg('⚠️ ' + e.message); })
+    [S.mode === 'mxdev' ? 'apiSmxGetDevice' : 'apiStaffDevice'](S.token, no);
+}
+
+/* ---------- 移設 ---------- */
+function openMove(card){
+  var d = S.dev;
+  $('mvDev').innerHTML = card;
+  $('mvNow').textContent = '今：' + d.dept + '・' + d.loc + (d.site ? '（' + d.site + '）' : '');
+  $('mvDept').innerHTML = '<option value="">👇 選んでください</option>' + S.ctx.depts.map(function(x){
+    return '<option value="' + esc(x.id) + '"' + (x.id === d.deptId ? ' selected' : '') + '>' + esc(x.name) + '</option>';
+  }).join('');
+  fillMvLocs();
+  $('mvDate').value = S.ctx.today; $('mvMemo').value = '';
+  show('vMove');
+}
+function fillMvLocs(){
+  var dept = $('mvDept').value, d = S.dev;
+  var list = S.ctx.locs.filter(function(l){ return l.deptId === dept; });
+  $('mvLoc').innerHTML = '<option value="">👇 選んでください</option>' + list.map(function(l){
+    var now = (l.id === d.locId);
+    return '<option value="' + esc(l.id) + '"' + (now ? ' disabled' : '') + '>' + esc(l.name) + (l.site ? '（' + esc(l.site) + '）' : '') + (now ? '　← 今ここ' : '') + '</option>';
+  }).join('');
+  var free = list.filter(function(l){ return l.id !== d.locId; });
+  if (free.length === 1) $('mvLoc').value = free[0].id;
+}
+function submitMove(){
+  var dept = $('mvDept').value, loc = $('mvLoc').value, day = $('mvDate').value;
+  if (!dept || !loc || !day){ msg('✏️ 移す先の部署・保管場所と、移した日を入れてください'); return; }
+  var el = $('btnMove'), label = el.innerHTML;
+  busy(el, true, '登録しています…'); msg('');
+  google.script.run
+    .withSuccessHandler(function(r){
+      busy(el, false, label);
+      showOk('🔀 移設を登録しました', r.kanriNo, r.name, r.before + '\n⬇\n' + r.after, r.mail, '続けてほかの機器を移設');
+    })
+    .withFailureHandler(function(e){ busy(el, false, label); if (!authFail(e)) msg('⚠️ 登録できませんでした\n' + e.message); })
+    .apiStaffMove(S.token, { userId:S.user, kanriNo:S.dev.kanriNo, deptId:dept, locId:loc, date:day, memo:$('mvMemo').value.trim() });
+}
+
+/* ---------- 廃棄・紛失 ---------- */
+function openDisp(card){
+  $('dpDev').innerHTML = card;
+  $('dpDate').value = S.ctx.today; $('dpMemo').value = '';
+  setDispKind('');
+  show('vDisp');
+}
+function setDispKind(k){
+  S.dispKind = k;
+  $('dpK1').classList.toggle('on', k === '廃棄');
+  $('dpK2').classList.toggle('on', k === '紛失');
+  $('btnDisp').innerHTML = k ? '✅ ' + k + 'として登録する' : '✅ 登録する';
+}
+function submitDisp(){
+  var k = S.dispKind, day = $('dpDate').value;
+  if (!k){ msg('✏️ 「廃棄」か「紛失」を選んでください'); return; }
+  if (!day){ msg('✏️ 日付を入れてください'); return; }
+  if (!confirm(S.dev.kanriNo + ' ' + S.dev.name + ' を「' + k + '」にします。\nよろしいですか？')) return;
+  var el = $('btnDisp'), label = el.innerHTML;
+  busy(el, true, '登録しています…'); msg('');
+  google.script.run
+    .withSuccessHandler(function(r){
+      busy(el, false, label);
+      showOk((k === '廃棄' ? '🗑 廃棄' : '❓ 紛失') + 'を登録しました', r.kanriNo, r.name,
+             k === '廃棄' ? 'QRラベルをはがしてください' : '見つかったら管理者に知らせてください', r.mail, '続けてほかの機器を登録');
+    })
+    .withFailureHandler(function(e){ busy(el, false, label); if (!authFail(e)) msg('⚠️ 登録できませんでした\n' + e.message); })
+    .apiStaffDispose(S.token, { userId:S.user, kanriNo:S.dev.kanriNo, kind:k, date:day, memo:$('dpMemo').value.trim() });
+}
+
+function showOk(head, no, name, what, mail, again){
+  $('okHead').textContent = head;
+  $('okNo').textContent = no;
+  $('okName').textContent = name;
+  $('okWhat').textContent = what;
+  $('okNote').innerHTML = mail && mail.skipped ? '<div class="msg warn">✉️ ' + esc(mail.skipped) + '</div>'
+    : mail ? '<div class="msg ok">✉️ ' + mail.ok.length + ' 人にお知らせしました' + (mail.ng.length ? '\n⚠️ 送れなかった：' + esc(mail.ng.join('、')) : '') + '</div>' : '';
+  $('btnAgain').textContent = again;
+  show('vOk');
+  loadCtx(function(){});          // 最近の一覧を取り直しておく
+}
+
+/* =============================================================
+ *  マスタ設定
+ * ============================================================= */
+var MXK = {
+  cat:   { icon:'🗂', label:'機器区分',   key:'機器区分ID', name:'機器区分名' },
+  chk:   { icon:'📋', label:'点検表',     key:'点検表ID',   name:'点検表名' },
+  loc:   { icon:'📍', label:'保管場所',   key:'保管場所ID', name:'保管場所名' },
+  maker: { icon:'🏭', label:'メーカー',   key:'メーカーID', name:'メーカー名' }
+};
+S.mx = { ctx:null, kind:'', filter:'on', cur:null, items:null, dirty:false };
+
+function loadMx(cb){
+  google.script.run
+    .withSuccessHandler(function(c){ S.mx.ctx = c; if (cb) cb(); })
+    .withFailureHandler(function(e){ if (!authFail(e)) msg('⚠️ ' + e.message); })
+    .apiSmxContext(S.token);
+}
+
+function openMx(){
+  msg('');
+  if (!S.user){ show('vHome'); msg('🙋 先に「あなたは」で名前を選んでください'); $('fUser').focus(); return; }
+  show('vMx');
+  loadMx();
+}
+
+function mxList_(kind){ return (S.mx.ctx && S.mx.ctx[kind === 'maker' ? 'makers' : kind + 's']) || []; }
+
+function openMxList(kind){
+  msg('');
+  S.mx.kind = kind;
+  var k = MXK[kind];
+  $('mxlTitle').textContent = k.icon + ' ' + k.label;
+  $('btnMxNew').textContent = '＋ 新しい' + k.label + 'を作る';
+  $('mxq').value = '';
+  S.mx.filter = 'on';
+  show('vMxList');
+  if (!S.mx.ctx){ $('mxlBody').innerHTML = '<div class="sub" style="margin-top:10px"><span class="spin dk"></span>読み込み中…</div>'; loadMx(renderMxList); }
+  else renderMxList();
+}
+
+function setMxFilter(f){ S.mx.filter = f; renderMxList(); }
+
+function renderMxList(){
+  var kind = S.mx.kind, q = norm($('mxq').value), all = mxList_(kind);
+  var nOn = all.filter(function(x){ return x.active; }).length;
+  $('mxlChips').innerHTML = '<button type="button" class="' + (S.mx.filter === 'on' ? 'on' : '') + '" onclick="setMxFilter(\'on\')">有効 ' + nOn + '</button>'
+    + '<button type="button" class="' + (S.mx.filter === 'off' ? 'on' : '') + '" onclick="setMxFilter(\'off\')">無効 ' + (all.length - nOn) + '</button>';
+  var list = all.filter(function(x){
+    if (S.mx.filter === 'on' ? !x.active : x.active) return false;
+    if (!q) return true;
+    return norm(x.name).indexOf(q) >= 0 || norm(x.dept || '').indexOf(q) >= 0 || norm(x.site || '').indexOf(q) >= 0;
+  });
+  var max = 60;
+  var h = list.slice(0, max).map(function(x){
+    var sub = '';
+    if (kind === 'cat') sub = [x.chkName ? '📋 ' + x.chkName : '📋 点検表なし', x.dept ? '部署 ' + x.dept + 'か月' : '', x.maker ? '業者 ' + x.maker + 'か月' : '', x.tokutei ? '⭐' : ''].filter(String).join('　');
+    if (kind === 'chk') sub = ['☑️ ' + x.items + ' 項目', x.kind, x.usedBy.length ? '🗂 ' + x.usedBy.join('、') : '使う区分なし'].filter(String).join('　');
+    if (kind === 'loc') sub = [x.dept, x.site].filter(String).join('　');
+    if (kind === 'maker') sub = [x.tel, x.person].filter(String).join('　');
+    var n = (kind === 'chk') ? '' : '<span class="sub">' + (x.devs || 0) + '台</span>';
+    return '<button type="button" class="mxrow' + (x.active ? '' : ' off') + '" onclick="openMxEdit(\'' + esc(x.id) + '\')">'
+      + '<span class="nm"><b>' + esc(x.name) + '</b><span class="sub">' + esc(sub) + '</span></span>' + n + '</button>';
+  }).join('');
+  if (list.length > max) h += '<div class="sub" style="margin-top:8px">ほか ' + (list.length - max) + ' 件。名前で絞ってください</div>';
+  if (!list.length) h = '<p class="sub" style="margin:10px 0 0">' + (q ? '「' + esc($('mxq').value) + '」に当たるものはありません。無ければ下の「＋」で作れます。' : '（ありません）') + '</p>';
+  $('mxlBody').innerHTML = h;
+}
+
+/* ---------- 1件の画面 ---------- */
+function fld(label, inner, req){ return '<label class="l">' + label + (req ? '<span class="req">*</span>' : '') + '</label>' + inner; }
+function opt(list, cur, blank){
+  return (blank !== undefined ? '<option value="">' + blank + '</option>' : '') + list.map(function(x){
+    return '<option value="' + esc(x.id) + '"' + (x.id === cur ? ' selected' : '') + '>' + esc(x.name) + '</option>';
+  }).join('');
+}
+
+function openMxEdit(id){
+  msg('');
+  var kind = S.mx.kind, k = MXK[kind], c = S.mx.ctx;
+  var x = id ? mxList_(kind).filter(function(r){ return r.id === id; })[0] : null;
+  S.mx.cur = x;
+  $('mxeTitle').textContent = k.icon + ' ' + (x ? x.name : '新しい' + k.label);
+  var nm = x ? x.name : $('mxq').value.trim();
+  var h = fld(k.name, '<input type="text" id="me_name" value="' + esc(nm) + '" autocomplete="off" oninput="similar()">', true)
+        + '<div class="similar" id="me_sim"></div>';
+  if (kind === 'cat'){
+    h += '<div class="sw"><b>⭐ 特定保守管理医療機器</b><input type="checkbox" id="me_tok"' + (x && x.tokutei ? ' checked' : '') + '></div>';
+    h += fld('📋 使う点検表', '<select id="me_chk">' + opt(c.chks.filter(function(r){ return r.active || (x && r.id === x.chkId); }), x ? x.chkId : '', '（点検表なし）') + '</select>');
+    h += fld('✅ 部署点検の周期', '<div class="numrow"><input type="number" id="me_cd" min="1" max="120" inputmode="numeric" value="' + esc(x ? x.dept : '') + '"><span>か月</span></div>');
+    h += fld('🛠 業者点検の周期', '<div class="numrow"><input type="number" id="me_cm" min="1" max="120" inputmode="numeric" value="' + esc(x ? x.maker : '') + '"><span>か月</span></div>');
+    h += '<div class="hint">空なら点検期限を出しません。機種によって違うときは、機器ごとに上書きできます（🩺 機器の区分・周期）。</div>';
+  }
+  if (kind === 'chk'){
+    h += fld('🔀 点検区分', '<select id="me_kind"><option' + (!x || x.kind === '部署点検' ? ' selected' : '') + '>部署点検</option><option' + (x && x.kind === '業者点検' ? ' selected' : '') + '>業者点検</option></select>');
+  }
+  if (kind === 'loc'){
+    var myDept = (curUser() || {}).deptId;
+    h += fld('🏢 部署', '<select id="me_dept">' + opt(c.depts, x ? x.deptId : myDept, '👇 選んでください') + '</select>', true);
+    h += fld('🏥 拠点', '<select id="me_site" onchange="$(\'me_site2\').classList.toggle(\'hide\', this.value !== \'__new\')">'
+      + c.sites.map(function(s2){ return '<option' + (x && x.site === s2 ? ' selected' : '') + '>' + esc(s2) + '</option>'; }).join('')
+      + '<option value="__new">＋ 新しい拠点</option></select>'
+      + '<input type="text" id="me_site2" class="hide" placeholder="拠点の名前" style="margin-top:8px">', true);
+  }
+  if (kind === 'maker'){
+    h += fld('☎️ 電話番号', '<input type="text" id="me_tel" inputmode="tel" value="' + esc(x ? x.tel : '') + '">');
+    h += fld('🙋 担当者', '<input type="text" id="me_person" value="' + esc(x ? x.person : '') + '">');
+  }
+  h += fld('📝 備考', '<input type="text" id="me_memo" value="' + esc(x ? x.memo : '') + '">');
+  if (x) h += '<div class="sw"><b>🔵 有効（選べるようにする）</b><input type="checkbox" id="me_on"' + (x.active ? ' checked' : '') + '></div>'
+            + (x.devs ? '<div class="hint">この' + k.label + 'を使っている機器：' + x.devs + ' 台</div>' : '');
+  $('mxeBody').innerHTML = h;
+
+  // 点検表なら項目の編集と複製、機器区分なら点検表の複製
+  var ex = '';
+  if (kind === 'chk' && x){
+    ex = '<div class="card"><h2>☑️ 点検項目（' + x.items + '）</h2>'
+       + '<button class="btn sub2" type="button" onclick="openItems(\'' + esc(x.id) + '\')">☑️ 項目を見る・直す</button>'
+       + '<div style="height:8px"></div>'
+       + '<button class="btn gray" type="button" onclick="copyChk(\'' + esc(x.id) + '\', \'\')">📄 この点検表を複製して新しく作る</button>'
+       + (x.usedBy.length ? '<div class="hint">使っている機器区分：' + esc(x.usedBy.join('、')) + '</div>' : '') + '</div>';
+  }
+  if (kind === 'cat' && x){
+    ex = '<div class="card"><h2>📄 この区分用の点検表を作る</h2>'
+       + '<p class="sub" style="margin-top:0">今の点検表（無ければ選んだもの）を複製して、この区分だけの点検表にします。</p>'
+       + '<button class="btn gray" type="button" onclick="copyChk($(\'me_chk\').value, \'' + esc(x.id) + '\')">📄 点検表を複製して付け替える</button></div>';
+  }
+  $('mxeExtra').innerHTML = ex;
+  similar();
+  show('vMxEdit');
+}
+
+// 似た名前のものを見せる（同じようなものを作らないように）
+function similar(){
+  var box = $('me_sim'), inp = $('me_name');
+  if (!box || !inp) return;
+  var q = norm(inp.value), cur = S.mx.cur;
+  if (q.length < 2){ box.innerHTML = ''; return; }
+  var hits = mxList_(S.mx.kind).filter(function(x){
+    if (cur && x.id === cur.id) return false;
+    var n = norm(x.name);
+    return n.indexOf(q) >= 0 || q.indexOf(n) >= 0;
+  }).slice(0, 5);
+  box.innerHTML = hits.length ? '<div class="msg warn" style="margin:0">🔎 似た名前があります。同じものなら、新しく作らずにそちらを使ってください\n'
+    + hits.map(function(x){ return '・' + esc(x.name) + (x.active ? '' : '（無効）'); }).join('\n') + '</div>' : '';
+}
+
+function saveMx(){
+  var kind = S.mx.kind, k = MXK[kind], x = S.mx.cur, v = {};
+  v[k.name] = $('me_name').value.trim();
+  if (!v[k.name]){ msg('✏️ ' + k.name + 'を入れてください'); return; }
+  if (kind === 'cat'){
+    v['特定保守管理医療機器'] = $('me_tok').checked ? '〇' : '';
+    v['点検表ID'] = $('me_chk').value;
+    v['部署点検周期(月)'] = $('me_cd').value.trim();
+    v['業者点検周期(月)'] = $('me_cm').value.trim();
+  }
+  if (kind === 'chk') v['点検区分'] = $('me_kind').value;
+  if (kind === 'loc'){
+    v['部署ID'] = $('me_dept').value;
+    v['拠点'] = $('me_site').value === '__new' ? $('me_site2').value.trim() : $('me_site').value;
+    if (!v['部署ID'] || !v['拠点']){ msg('✏️ 部署と拠点を選んでください'); return; }
+  }
+  if (kind === 'maker'){ v['電話番号'] = $('me_tel').value.trim(); v['担当者'] = $('me_person').value.trim(); }
+  v['備考'] = $('me_memo').value.trim();
+  if (x){
+    v['有効'] = $('me_on').checked;
+    if (x.active && !v['有効'] && x.devs && !confirm('この' + k.label + 'は ' + x.devs + ' 台の機器で使われています。\n無効にしても機器はそのままですが、新しく選べなくなります。\nよろしいですか？')) return;
+  }
+  var el = $('btnMxSave'), label = el.innerHTML;
+  busy(el, true, '保存しています…'); msg('');
+  google.script.run
+    .withSuccessHandler(function(r){
+      busy(el, false, label);
+      var t = r.isNew ? '🆕 ' + k.label + 'を追加しました' : (r.diff.length ? '✅ 保存しました\n' + r.diff.join('\n') : 'ℹ️ 変わったところはありませんでした');
+      loadMx(function(){
+        S.mx.filter = 'on';
+        if (kind === 'chk' && r.isNew){ openMxEdit(r.key); msg(t + '\n続けて「☑️ 項目を見る・直す」で項目を入れてください', 'ok'); return; }
+        openMxList(kind); msg(t, 'ok');
+      });
+      if (kind === 'loc') loadCtx(function(){});          // 導入・移設の選択肢にも出す
+    })
+    .withFailureHandler(function(e){ busy(el, false, label); if (!authFail(e)) msg('⚠️ 保存できませんでした\n' + e.message); })
+    .apiSmxSave(S.token, { userId:S.user, name:kind, key:x ? x.id : '', values:v });
+}
+
+/* ---------- 点検表の複製 ---------- */
+function copyChk(srcId, catId){
+  var c = S.mx.ctx;
+  if (!srcId){ msg('📋 複製のもとにする点検表を選んでください（「使う点検表」）'); return; }
+  var src = c.chks.filter(function(r){ return r.id === srcId; })[0];
+  var cat = catId ? c.cats.filter(function(r){ return r.id === catId; })[0] : null;
+  var name = prompt('新しい点検表の名前', cat ? cat.name + ' 点検表' : (src ? src.name + '（複製）' : ''));
+  if (!name || !name.trim()) return;
+  msg('📄 複製しています…', 'ok');
+  google.script.run
+    .withSuccessHandler(function(r){
+      loadMx(function(){
+        S.mx.kind = 'chk';
+        openMxEdit(r.key);
+        msg('📄 「' + name.trim() + '」を作りました（項目 ' + r.items + ' 個を複製）' + (cat ? '\n「' + cat.name + '」はこの点検表を使うようにしました' : '') + '\n項目を直すときは「☑️ 項目を見る・直す」', 'ok');
+      });
+    })
+    .withFailureHandler(function(e){ if (!authFail(e)) msg('⚠️ 複製できませんでした\n' + e.message); })
+    .apiSmxCopyChk(S.token, { userId:S.user, srcId:srcId, name:name.trim(), catId:catId || '' });
+}
+
+/* ---------- 点検項目 ---------- */
+function openItems(chkId){
+  msg('');
+  $('mxiBody').innerHTML = '<div class="sub"><span class="spin dk"></span>読み込み中…</div>';
+  show('vMxItems');
+  google.script.run
+    .withSuccessHandler(function(r){
+      S.mx.items = r.items; S.mx.chk = r.chk; S.mx.dirty = false;
+      $('mxiTitle').textContent = '☑️ ' + r.chk.name;
+      renderItems();
+    })
+    .withFailureHandler(function(e){ if (!authFail(e)) msg('⚠️ ' + e.message); })
+    .apiSmxItems(S.token, chkId);
+}
+
+function renderItems(){
+  var it = S.mx.items, types = S.mx.ctx.itemTypes;
+  if (!it.length){ $('mxiBody').innerHTML = '<p class="sub">（項目がありません。下の「＋ 項目を足す」で入れてください）</p>'; return; }
+  $('mxiBody').innerHTML = it.map(function(x, i){
+    return '<div class="item"><div class="top"><span class="no">' + (i + 1) + '</span>'
+      + '<input type="text" value="' + esc(x.name) + '" placeholder="例）外観に破損・汚れがない" oninput="itemSet(' + i + ',\'name\',this.value)"></div>'
+      + '<div class="ops"><select onchange="itemSet(' + i + ',\'type\',this.value)">'
+      + types.map(function(t){ return '<option' + (t === x.type ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>'
+      + '<label><input type="checkbox"' + (x.required ? ' checked' : '') + ' onchange="itemSet(' + i + ',\'required\',this.checked)">必須</label>'
+      + '<button type="button" aria-label="上へ" ' + (i === 0 ? 'disabled ' : '') + 'onclick="itemMove(' + i + ',-1)">↑</button>'
+      + '<button type="button" aria-label="下へ" ' + (i === it.length - 1 ? 'disabled ' : '') + 'onclick="itemMove(' + i + ',1)">↓</button>'
+      + '<button type="button" aria-label="消す" ' + (x.used ? 'disabled title="点検の記録で使われています" ' : '') + 'onclick="itemDel(' + i + ')">🗑</button></div>'
+      + (x.used ? '<div class="used">📝 点検の記録あり（消せません）</div>' : '') + '</div>';
+  }).join('');
+}
+function itemSet(i, k, v){ S.mx.items[i][k] = v; S.mx.dirty = true; }
+function itemMove(i, d){
+  var a = S.mx.items, j = i + d;
+  if (j < 0 || j >= a.length) return;
+  var t = a[i]; a[i] = a[j]; a[j] = t;
+  S.mx.dirty = true; renderItems();
+}
+function itemDel(i){
+  var x = S.mx.items[i];
+  if (x.used) return;
+  if (x.name && !confirm('「' + x.name + '」を消します（保存するまで確定しません）')) return;
+  S.mx.items.splice(i, 1); S.mx.dirty = true; renderItems();
+}
+function addItem(){
+  S.mx.items.push({ id:'', name:'', type:'○×', required:true, memo:'', used:false });
+  S.mx.dirty = true; renderItems();
+  var ins = $('mxiBody').querySelectorAll('.item input[type=text]');
+  if (ins.length) ins[ins.length - 1].focus();
+}
+function leaveItems(){
+  if (S.mx.dirty && !confirm('保存していない変更があります。捨てて戻りますか？')) return;
+  S.mx.kind = 'chk';
+  loadMx(function(){ openMxEdit(S.mx.chk.id); });
+}
+function saveItems(){
+  var bad = S.mx.items.filter(function(x){ return !String(x.name).trim(); }).length;
+  if (bad){ msg('✏️ 名前が空の項目があります'); return; }
+  var el = $('btnItems'), label = el.innerHTML;
+  busy(el, true, '保存しています…'); msg('');
+  google.script.run
+    .withSuccessHandler(function(r){
+      busy(el, false, label);
+      S.mx.items = r.items; S.mx.dirty = false; renderItems();
+      msg(r.changes.length ? '✅ 保存しました\n' + r.changes.join('\n') : 'ℹ️ 変わったところはありませんでした', 'ok');
+    })
+    .withFailureHandler(function(e){ busy(el, false, label); if (!authFail(e)) msg('⚠️ 保存できませんでした\n' + e.message); })
+    .apiSmxSaveItems(S.token, { userId:S.user, chkId:S.mx.chk.id,
+      items:S.mx.items.map(function(x){ return { id:x.id, name:String(x.name).trim(), type:x.type, required:!!x.required, memo:x.memo || '' }; }) });
+}
+
+/* ---------- 機器の区分・周期 ---------- */
+PK.pkMxCat = { key:'mxcat', list:function(){ return (S.mx.ctx ? S.mx.ctx.cats : S.ctx.cats).filter(function(c){ return c.active !== false; }); },
+               ph:'🔍 機器区分を探す', add:false, unk:true, cl:true };
+
+function openMxDev(d){
+  S.mxdev = d;
+  var go = function(){
+    $('mdDev').innerHTML = '<div class="ph">🩺</div><div style="min-width:0"><div class="no">' + esc(d.kanriNo) + '</div><div class="nm">' + esc(d.name) + '</div>'
+      + '<div class="sub">' + esc([d.maker, d.model].filter(String).join('　')) + '</div><div class="sub">' + esc(d.dept) + '・' + esc(d.loc) + '　' + stPill(d.status) + '</div></div>';
+    S.mxcat = d.catId ? (mxList_('cat').filter(function(c){ return c.id === d.catId; })[0] || { id:d.catId, name:d.catName }) : null;
+    renderPick('pkMxCat');
+    $('mdOvD').value = d.ovDept || ''; $('mdOvM').value = d.ovMaker || '';
+    paintBase();
+    $('mdNoCol').classList.toggle('hide', !!S.mx.ctx.hasOv);
+    $('mdOvD').disabled = $('mdOvM').disabled = !S.mx.ctx.hasOv;
+    show('vMxDev');
+  };
+  if (S.mx.ctx) go(); else loadMx(go);
+}
+function paintBase(){
+  var c = S.mxcat;
+  $('mdBaseD').textContent = '空なら ' + (c && c.dept ? c.dept + 'か月（区分）' : '期限なし');
+  $('mdBaseM').textContent = '空なら ' + (c && c.maker ? c.maker + 'か月（区分）' : '期限なし');
+}
+function saveMxDev(){
+  var el = $('btnMxDev'), label = el.innerHTML;
+  busy(el, true, '保存しています…'); msg('');
+  google.script.run
+    .withSuccessHandler(function(r){
+      busy(el, false, label);
+      S.mxdev = r.dev;
+      msg(r.diff.length ? '✅ 保存しました\n' + r.diff.join('\n') : 'ℹ️ 変わったところはありませんでした', 'ok');
+    })
+    .withFailureHandler(function(e){ busy(el, false, label); if (!authFail(e)) msg('⚠️ 保存できませんでした\n' + e.message); })
+    .apiSmxSaveDevice(S.token, { userId:S.user, kanriNo:S.mxdev.kanriNo, catId:S.mxcat ? S.mxcat.id : '',
+                                 ovDept:$('mdOvD').value.trim(), ovMaker:$('mdOvM').value.trim() });
+}
+
+function setQrMode(m){ S.qrMode = m; ls('mkdx_qr_mode', m); paintLabel(); }
+function paintLabel(){
+  var r = S.last; if (!r) return;
+  $('mNo').classList.toggle('on', S.qrMode === 'no');
+  $('mUrl').classList.toggle('on', S.qrMode === 'url');
+  var text = S.qrMode === 'url' ? APP_URL + '?id=' + encodeURIComponent(r.kanriNo) : r.kanriNo;
+  var src = '';
+  try{ var qr = qrcode(0, 'M'); qr.addData(String(text)); qr.make(); src = qr.createDataURL(S.qrMode === 'url' ? 5 : 8, 2); }catch(e){}
+  $('dLabel').innerHTML = (src ? '<img src="' + src + '" alt="QR">' : '')
+    + '<div><div class="no">' + esc(r.kanriNo) + '</div><div class="nm">' + esc(r.name) + '</div>'
+    + '<div class="pl">' + esc([r.dept, r.loc].filter(String).join('・')) + '</div></div>';
+}
+</script>
+</body>
+</html>
