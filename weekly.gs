@@ -13,10 +13,10 @@
  *  何も無い週も「該当なし」の1通を送る（仕組みが止まっていないことの確認を兼ねる）。
  *
  *  送る相手
- *    月次サマリーと同じ。故障通知の相手（MAIL_TO ＋ LW_TO_USERS）のうち、メールアドレスの形のもの。
+ *    月次サマリーと同じ。故障通知の相手（MAIL_TO）のうち、メールアドレスの形のもの。
  *
  *  止め方
- *    WEEKLY_OFF に "1"（設定画面の「週1のお知らせを止める」）。LW_OFF（通知を全部止める）でも止まる。
+ *    WEEKLY_OFF に "1"（設定画面の「週1のお知らせを止める」）。NOTIFY_OFF（メールを全部止める）でも止まる。
  *
  *  設定画面から変えられるもの（スクリプトプロパティ。空なら下の標準値）
  *    WEEKLY_DAY          送る曜日（MONDAY〜SUNDAY）          標準 MONDAY
@@ -30,7 +30,7 @@
  *
  *  使っているもの（ほかのファイルにある）
  *    getTable / SHEET … データ層    dueBase_ / dueOf_ / dueToday_ / dueDayNum_ / dueDate_ / dueRuleText_ … due.gs
- *    smRecipients_ … summary.gs    mailFooter_ / MAIL_FROM_NAME / lwProp_ … notify.gs    appUrl_ … web.gs
+ *    smRecipients_ … summary.gs    mailFooter_ / MAIL_FROM_NAME / ntfProp_ … notify.gs    appUrl_ … web.gs
  **********************************************************************/
 
 // 標準値（スクリプトプロパティが空のときに使う。settings.gs の STG_EDIT の def と同じにしておく）
@@ -54,11 +54,11 @@ function wkLog_(level, message) {
 // いまの設定（おかしな値なら標準値に戻す）
 function wkConf_() {
   const num = function (key, def, min, max) {
-    const v = String(lwProp_(key) || '').trim();
+    const v = String(ntfProp_(key) || '').trim();
     const n = Number(v);
     return (v && /^\d+$/.test(v) && n >= min && n <= max) ? n : def;
   };
-  const day = String(lwProp_('WEEKLY_DAY') || '').trim().toUpperCase();
+  const day = String(ntfProp_('WEEKLY_DAY') || '').trim().toUpperCase();
   return {
     weekday: WK_DAYS.indexOf(day) >= 0 ? day : WK_DEF_WEEKDAY,
     hour   : num('WEEKLY_HOUR', WK_DEF_HOUR, 0, 23),
@@ -196,7 +196,7 @@ function wkBuild_() {
   L.push('');
   let url = '';
   try { url = appUrl_(); } catch (e) { url = ''; }
-  if (url && lwProp_('MAIL_NO_LINK') !== '1') {
+  if (url && ntfProp_('MAIL_NO_LINK') !== '1') {
     L.push('▶ 台帳ビュー: ' + url + '?p=ledger');
     L.push('');
   }
@@ -216,12 +216,12 @@ function wkBuild_() {
 
 function wkSend_(test) {
   const to = smRecipients_();
-  if (!to.length) throw new Error('送る相手がいません（MAIL_TO か LW_TO_USERS に、メールアドレスの形で入れてください）');
+  if (!to.length) throw new Error('送る相手がいません（設定画面の「メールで受け取る人」＝ MAIL_TO に、メールアドレスを入れてください）');
 
   const b = wkBuild_();
   const subject = (test ? '【テスト】' : '') + b.subject;
   const body = b.text + mailFooter_();
-  const replyTo = String(lwProp_('MAIL_REPLY_TO') || '').trim();
+  const replyTo = String(ntfProp_('MAIL_REPLY_TO') || '').trim();
 
   let left = Infinity;
   try { left = MailApp.getRemainingDailyQuota(); } catch (e) { /* 見られなくても送ってみる */ }
@@ -250,7 +250,7 @@ function wkSend_(test) {
 /* ---------- トリガーから呼ばれる（毎週月曜の朝） ---------- */
 function weeklyNotice() {
   const props = PropertiesService.getScriptProperties();
-  if (lwProp_('LW_OFF') === '1' || lwProp_('WEEKLY_OFF') === '1') {
+  if (ntfProp_('NOTIFY_OFF') === '1' || ntfProp_('WEEKLY_OFF') === '1') {
     wkLog_('skip', '止めているので送りませんでした');
     return;
   }
