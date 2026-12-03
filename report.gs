@@ -180,7 +180,7 @@ function getReportBase() {
  *    opt = { fy, scope, site, dept, cat }
  *
  *    予定の立て方（種類ごと）
- *      周期 = 機器区分マスタの「部署点検周期(月)」「業者点検周期(月)」
+ *      周期 = 機器区分マスタの「部署点検周期(月)」「業者点検周期(月)」（機器ごとの上書きがあればそちら）
  *      起点 = 年度が始まる前の最後の実施日。無ければ使用開始日。どちらも無ければ4月
  *      予定 = 起点の月＋周期、さらに＋周期…のうち、年度の12か月に入る月
  *             起点＋周期が年度の前に過ぎていたら（＝期限切れのまま年度に入ったら）、4月を最初の予定にする
@@ -209,11 +209,10 @@ function getMaintenancePlan(opt) {
     const head = rpDevHead_(d, cat);
     const recs = byDev[head.kanriNo] || [];
 
+    // 周期は機器ごとの上書きがあればそれ（due.gs の dueCycle_）
     const kinds = [
-      { key: 'dept',   label: '部署点検', acts: [RP_ACT_DEPT],
-        cycle: Number(cat ? cat['部署点検周期(月)'] : 0) || 0 },
-      { key: 'vendor', label: '業者点検', acts: RP_ACT_VENDOR,
-        cycle: Number(cat ? cat['業者点検周期(月)'] : 0) || 0 },
+      { key: 'dept',   label: '部署点検', acts: [RP_ACT_DEPT],   cycle: dueCycle_(d, cat, 'dept').cycle },
+      { key: 'vendor', label: '業者点検', acts: RP_ACT_VENDOR,   cycle: dueCycle_(d, cat, 'maker').cycle },
     ];
 
     const rows = [];
