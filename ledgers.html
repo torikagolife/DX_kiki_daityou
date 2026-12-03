@@ -117,7 +117,22 @@ button{ font-family:inherit; cursor:pointer; }
 
 /* ===================== テーブル ===================== */
 .scwrap{ background:#fff; border-radius:10px; box-shadow:0 1px 4px rgba(20,40,60,.1); }
-#scTop{ overflow-x:auto; overflow-y:hidden; height:14px; border-radius:10px 10px 0 0; }
+#scTop{ overflow-x:auto; overflow-y:hidden; height:16px; border-radius:10px 10px 0 0; }
+/* スクロールバーはいつも出しておく（Chrome の「触るまで細く隠れる」スクロールバーにしない）
+   ※ scrollbar-width / scrollbar-color を書くと、Chrome ではこの指定が効かなくなるので書かない */
+#scTop::-webkit-scrollbar, #scBody::-webkit-scrollbar{ width:14px; height:14px; }
+#scTop::-webkit-scrollbar-track, #scBody::-webkit-scrollbar-track{ background:#e8eef4; }
+#scTop::-webkit-scrollbar-thumb, #scBody::-webkit-scrollbar-thumb{
+  background:#8fa6ba; border-radius:8px; border:3px solid #e8eef4; min-width:40px; }
+#scTop::-webkit-scrollbar-thumb:hover, #scBody::-webkit-scrollbar-thumb:hover{ background:#5f7e99; }
+#scBody::-webkit-scrollbar-corner{ background:#e8eef4; }
+/* 横スクロールのボタン（表の上の右側。いつも出ている） */
+.hscr{ display:inline-flex; gap:4px; align-items:center; }
+.hscr button{ min-width:44px; padding:7px 10px; font-size:13px; font-weight:700; line-height:1; }
+.hscr button:disabled{ opacity:.35; cursor:default; }
+.hscr .lb{ font-size:11.5px; color:#6b7a89; margin-right:2px; }
+/* 長い列は幅を決めて、はみ出した分は「…」。マウスを乗せると全部出る */
+.clip{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #scTopInner{ height:1px; }
 /* 表は枠の中でスクロールさせる。こうすると見出し（thead）が上に貼りつき、
    横スクロールバーも枠の下端＝いつも画面の中に出る */
@@ -239,6 +254,8 @@ a.kt-link:hover{ text-decoration:underline; }
   .card{ box-shadow:none; padding:0; margin:0 0 6px; }
   .scwrap{ box-shadow:none; }
   #scBody{ overflow:visible !important; max-height:none !important; }
+  .clip{ max-width:none !important; white-space:normal !important; overflow:visible !important; }
+  .hscr{ display:none !important; }
   th.stk, td.stk{ position:static !important; box-shadow:none !important; }
   table{ width:100% !important; font-size:9px; }
   thead th{ background:#14486e !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
@@ -297,7 +314,12 @@ a.kt-link:hover{ text-decoration:underline; }
 
   <div class="bar">
     <span class="l" id="cnt">—</span>
-    <span style="display:flex;gap:8px">
+    <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span class="hscr" title="表を左右に動かす（Shift＋ホイールでも動きます）">
+        <span class="lb">↔ 横へ</span>
+        <button class="btn-sub" id="scL" type="button" onclick="hScroll(-1)" aria-label="左へ">◀</button>
+        <button class="btn-sub" id="scR" type="button" onclick="hScroll(1)" aria-label="右へ">▶</button>
+      </span>
       <button class="btn-sub" id="btnXlsx" onclick="exportXlsx()">📥 Excel</button>
       <button class="btn-sub" onclick="window.print()">🖨 印刷</button>
     </span>
@@ -344,11 +366,11 @@ var S = { token:'', data:null, filter:'', sort:{ col:'kanriNo', asc:true },
 
 var COLS = [
   { k:'kanriNo',  t:'🏷 管理番号' },
-  { k:'name',     t:'🩺 機器名' },
+  { k:'name',     t:'🩺 機器名',   w:330 },   // w = 列の幅の上限（px）。長いものは「…」
   { k:'category', t:'🗂 機器区分' },
   { k:'maker',    t:'🏭 メーカー' },
-  { k:'model',    t:'🔤 型番' },
-  { k:'serial',   t:'🔢 製造番号' },
+  { k:'model',    t:'🔤 型番',     w:220 },
+  { k:'serial',   t:'🔢 製造番号', w:190 },
   { k:'dept',     t:'🏢 設置部署' },
   { k:'loc',      t:'📍 保管場所' },
   { k:'status',   t:'🚦 ステータス' },
@@ -432,6 +454,7 @@ function loadData(){
       render();
       show('vMain');
       stickCols();          // 見えてから列の幅を測り直す
+      syncScroll(); hBtns();  // 上のスクロールバーの長さと ◀▶ ボタンも、見えてから合わせ直す
     })
     .withFailureHandler(function(e){
       if (String(e.message).indexOf('AUTH') >= 0){ clrTk(); show('vPw'); return; }
@@ -591,6 +614,8 @@ function render(){
            + 'title="この機器のカルテを開く">' + esc(v) + '</a>';
       } else if (c.k === 'years'){
         td = v ? esc(v) + '年' : '<span class="none">—</span>';
+      } else if (c.w && v){
+        td = '<div class="clip" style="max-width:' + c.w + 'px" title="' + esc(v) + '">' + esc(v) + '</div>';
       } else {
         td = v ? esc(v) : '<span class="none">—</span>';
       }
@@ -602,6 +627,7 @@ function render(){
   document.getElementById('tbl').innerHTML = h + '</tbody>';
   syncScroll();
   stickCols();
+  hBtns();
 }
 
 /* ---------- 左の3列を固定する ---------- */
@@ -700,28 +726,54 @@ function dueTd(v, over, due){
 }
 
 /* ---------- 上下のスクロールバーを連動させる ---------- */
-var scLock = false;
 function syncScroll(){
   var top  = document.getElementById('scTop');
   var body = document.getElementById('scBody');
   var tbl  = document.getElementById('tbl');
   if (!top || !body || !tbl) return;
 
-  document.getElementById('scTopInner').style.width = tbl.scrollWidth + 'px';
+  // 下の表は縦のスクロールバーのぶん幅が狭いので、そのぶん上のバーの中身も長くして、端まで同じだけ動くようにする
+  document.getElementById('scTopInner').style.width = (tbl.scrollWidth + Math.max(0, top.clientWidth - body.clientWidth)) + 'px';
 
   if (top.dataset.bound) return;
   top.dataset.bound = '1';
+  // 片方を動かすともう片方の scroll イベントが「あとから」来るので、
+  // 自分で入れた位置と同じなら、それは跳ね返りとして無視する（◀▶ のなめらかな動きを止めないため）
+  var setTop = -1, setBody = -1;
   top.addEventListener('scroll', function(){
-    if (scLock) return;
-    scLock = true; body.scrollLeft = top.scrollLeft; scLock = false;
+    if (Math.abs(top.scrollLeft - setTop) < 1) return;
+    setTop = -1;
+    setBody = top.scrollLeft; body.scrollLeft = top.scrollLeft;
   });
   body.addEventListener('scroll', function(){
-    if (scLock) return;
-    scLock = true; top.scrollLeft = body.scrollLeft; scLock = false;
+    hBtns();
+    if (Math.abs(body.scrollLeft - setBody) < 1) return;
+    setBody = -1;
+    setTop = body.scrollLeft; top.scrollLeft = body.scrollLeft;
   });
 }
 
-window.addEventListener('resize', syncScroll);
+/* ---------- 横スクロールのボタン ---------- */
+// 1回で、固定している左の列を除いた見えている幅の 6割ぶん動かす
+function hScroll(dir){
+  var body = document.getElementById('scBody');
+  if (!body) return;
+  var fixed = 0;
+  var head = document.querySelectorAll('#tbl thead th');
+  for (var i = 0; i < STICK_N && i < head.length; i++) fixed += head[i].getBoundingClientRect().width;
+  var step = Math.max(160, (body.clientWidth - fixed) * 0.6);
+  body.scrollBy({ left: dir * step, behavior: 'smooth' });
+}
+// 端まで来たらボタンを押せなくする。横にはみ出していなければ両方とも押せない
+function hBtns(){
+  var body = document.getElementById('scBody'), l = document.getElementById('scL'), r = document.getElementById('scR');
+  if (!body || !l || !r) return;
+  var max = body.scrollWidth - body.clientWidth;
+  l.disabled = body.scrollLeft <= 1;
+  r.disabled = max <= 1 || body.scrollLeft >= max - 1;
+}
+
+window.addEventListener('resize', function(){ syncScroll(); hBtns(); });
 
 /* =============================================================
  *  書類（ファイルBOX）
