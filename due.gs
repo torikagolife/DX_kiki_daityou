@@ -12,6 +12,11 @@
  *       6か月 → 45日  12か月以上 → 60日
  *    一律1か月にしないのは、毎月点検の機器がいつ見ても「近い」になってしまうため。
  *
+ *  点検周期
+ *    機器区分マスタの「部署点検周期(月)」「業者点検周期(月)」が標準。
+ *    機器マスタの「部署点検周期(上書き)」「業者点検周期(上書き)」に数字があれば、その機器だけそちらを使う
+ *    （メーカーが機種ごとに決めた周期を、担当者が入れる。dueCycle_）
+ *
  *  使うところ
  *    台帳ビューの上のカード   … dueAugmentLedger_()（web.gs の apiGetLedger から）
  *    点検画面の機器カード     … dueForDevice_()（apiGetContext と cfapi の device から）
@@ -36,6 +41,24 @@ const DUE_SKIP_STATUS = ['廃棄', '紛失'];   // 期限を数えない機器
 
 const DUE_ACT_DEPT  = ['ACT002'];
 const DUE_ACT_MAKER = ['ACT003', 'ACT004'];
+
+// 機器ごとの周期の上書き（機器マスタの列）
+const DUE_OV_DEPT  = '部署点検周期(上書き)';
+const DUE_OV_MAKER = '業者点検周期(上書き)';
+
+/**
+ * その機器の点検周期（月）。機器マスタの上書きがあればそれ、無ければ機器区分の周期。
+ * @param {Object} dev  機器マスタの行
+ * @param {Object} cat  機器区分マスタの行（無ければ {}）
+ * @param {string} kind 'dept' | 'maker'
+ * @return {{cycle:number, own:boolean}}  own=true は機器ごとの上書き
+ */
+function dueCycle_(dev, cat, kind) {
+  const ov = Number(dev ? dev[kind === 'dept' ? DUE_OV_DEPT : DUE_OV_MAKER] : '');
+  if (ov > 0) return { cycle: ov, own: true };
+  const c = Number(cat ? cat[kind === 'dept' ? '部署点検周期(月)' : '業者点検周期(月)'] : '') || 0;
+  return { cycle: c > 0 ? c : 0, own: false };
+}
 
 /* =============================================================
  *  決まりごと
@@ -133,10 +156,11 @@ function dueOf_(dev, base) {
   const last = base.last[String(dev['管理番号'])] || {};
   const skip = DUE_SKIP_STATUS.indexOf(String(dev['ステータス'] || '')) >= 0;
 
-  const one = function (kind, label, cycle) {
-    const c = Number(cycle) || 0;
+  const one = function (kind, label) {
+    const cy = dueCycle_(dev, cat, kind);
+    const c = cy.cycle;
     const l = last[kind] || null;
-    const out = { kind: label, cycle: c, last: dueFmt_(l), next: '', days: null, level: '', window: dueWindow_(c) };
+    const out = { kind: label, cycle: c, own: cy.own, last: dueFmt_(l), next: '', days: null, level: '', window: dueWindow_(c) };
     if (!c || !l) return out;
     const next = dueAddMonths_(l, c);
     out.next = dueFmt_(next);
@@ -146,8 +170,8 @@ function dueOf_(dev, base) {
   };
 
   return {
-    dept : one('dept',  '部署点検', cat['部署点検周期(月)']),
-    maker: one('maker', '業者点検', cat['業者点検周期(月)'])
+    dept : one('dept',  '部署点検'),
+    maker: one('maker', '業者点検')
   };
 }
 
@@ -231,9 +255,10 @@ function dueAugmentLedger_(d) {
     getTable(SHEET.CAT, { fresh: true }).rows.forEach(function (r) {
       cats[String(r['機器区分ID'])] = r;
     });
-    const catOf = {};
+    const catOf = {}, devOf = {};
     getTable(SHEET.DEV, { fresh: true }).rows.forEach(function (r) {
       catOf[String(r['管理番号'])] = cats[String(r['機器区分ID'])] || {};
+      devOf[String(r['管理番号'])] = r;
     });
     const today = dueToday_();
 
@@ -245,10 +270,24 @@ function dueAugmentLedger_(d) {
       return { level: days === null ? '' : dueLevel_(days, cycle), days: days };
     };
 
+    // 機器ごとに周期を上書きしている機器は、台帳の次回予定日をここで出し直す
+    const redo = function (r, lastKey, nextKey, overKey, cy) {
+      if (!cy.own) return;
+      const l = dueDate_(r[lastKey]);
+      if (!l) return;
+      const n = dueAddMonths_(l, cy.cycle);
+      r[nextKey] = dueFmt_(n);
+      r[overKey] = DUE_SKIP_STATUS.indexOf(String(r.status || '')) < 0 && dueDayNum_(n) < today;
+    };
+
     d.rows.forEach(function (r) {
       const cat = catOf[String(r.kanriNo)] || {};
-      r._dueDept  = mark(r, r.nextDept,  !!r._overDept,  cat['部署点検周期(月)']);
-      r._dueMaker = mark(r, r.nextMaker, !!r._overMaker, cat['業者点検周期(月)']);
+      const dev = devOf[String(r.kanriNo)] || {};
+      const cd = dueCycle_(dev, cat, 'dept'), cm = dueCycle_(dev, cat, 'maker');
+      redo(r, 'lastDept',  'nextDept',  '_overDept',  cd);
+      redo(r, 'lastMaker', 'nextMaker', '_overMaker', cm);
+      r._dueDept  = mark(r, r.nextDept,  !!r._overDept,  cd.cycle);
+      r._dueMaker = mark(r, r.nextMaker, !!r._overMaker, cm.cycle);
     });
     d.dueRule = dueRuleText_();
   } catch (e) {
