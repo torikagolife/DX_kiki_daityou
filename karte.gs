@@ -150,8 +150,11 @@ function getDeviceKarte(kanriNo) {
   head.memo      = krStr_(dev['備考']);
   head.catId     = krStr_(dev['機器区分ID']);
   head.tokutei   = krStr_(cat['特定保守管理医療機器']) === ACTIVE;
-  head.cycleDept = krStr_(cat['部署点検周期(月)']);
-  head.cycleMaker= krStr_(cat['業者点検周期(月)']);
+  const cyD = dueCycle_(dev, cat, 'dept'), cyM = dueCycle_(dev, cat, 'maker');
+  head.cycleDept = cyD.cycle ? String(cyD.cycle) : '';
+  head.cycleMaker= cyM.cycle ? String(cyM.cycle) : '';
+  head.ownDept   = cyD.own;          // この機器だけの周期（機器マスタの上書き）
+  head.ownMaker  = cyM.own;
   head.sheet     = krStr_(cat['点検表名']);
 
   // ---- 点検期限（台帳ビュー・点検画面と同じ決まり） ----
