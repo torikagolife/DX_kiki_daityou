@@ -135,16 +135,8 @@ pre.res{background:#f7fafa;border:1px solid var(--line);border-radius:8px;paddin
 
     <div class="grid">
       <div class="card">
-        <h2>💬 LINE WORKS で受け取る人<span class="n" id="nLw"></span></h2>
-        <p class="hint">LINE WORKS のログインID。1行に1人。<br>
-          その人の「Botとの1対1トーク」に届きます。Botの利用範囲に入っている必要があります。</p>
-        <div id="lstLw"></div>
-        <button class="sub" onclick="addRow('LW_TO_USERS')">＋ 追加</button>
-      </div>
-
-      <div class="card">
         <h2>✉️ メールで受け取る人<span class="n" id="nMail"></span></h2>
-        <p class="hint">LINE WORKS を使っていない人（業者・院外・PC中心の人）のメールアドレス。1行に1人。<br>
+        <p class="hint">故障の通知・月次サマリー・週1のお知らせ・担当者メニューの知らせを受け取る人のメールアドレス。1行に1人。<br>
           1人ずつ別々のメールで届きます（ほかの宛先は見えません）。</p>
         <div id="lstMail"></div>
         <button class="sub" onclick="addRow('MAIL_TO')">＋ 追加</button>
@@ -177,9 +169,12 @@ pre.res{background:#f7fafa;border:1px solid var(--line);border-radius:8px;paddin
 
       <div class="card span2" id="bkCard">
         <h2>💾 バックアップ</h2>
-        <p class="hint">毎週、スプレッドシートを丸ごとコピーしてドライブのフォルダに置きます（紐づくスクリプトも一緒）。
-          月に1回は xlsx も作ります。止まっていても誰も気づかないので、ここで時々確かめてください。</p>
+        <p class="hint">毎週、台帳のシートを新しいスプレッドシートに写して、ドライブのフォルダに置きます（名前は「【バックアップ】医療機器DX台帳_日付」、スクリプトは写さないので Apps Script に同じ名前のプロジェクトは増えません）。
+          月に1回は xlsx も作ります（フォルダに置くときは12か月分）。止まっていても誰も気づかないので、ここで時々確かめてください。</p>
         <div id="bkBanner" class="banner hide"></div>
+        <div class="wkconf" id="bkConf"></div>
+        <p class="hint" style="margin:0 0 12px">💡 週1回コピーするので、4世代で約1か月前まで戻れます。
+          変えたら下の「💾 保存」を押してください。減らしたときは、保存した時点で古いコピーをゴミ箱へ入れます。</p>
         <div id="bkStatus" class="hint" style="margin:0 0 10px;color:var(--ink)"></div>
         <div class="row">
           <button class="sub" id="btnBkNow" onclick="backup('now')">💾 いますぐバックアップ</button>
@@ -192,7 +187,7 @@ pre.res{background:#f7fafa;border:1px solid var(--line);border-radius:8px;paddin
       <div class="card span2" id="smCard">
         <h2>📊 月次サマリー（幹部向け・メール）</h2>
         <p class="hint">毎月1日の朝に、先月の部署点検の実施率・点検の期限・故障・その他報告のまとめを、
-          故障通知と同じ人へメールで送ります（LINE WORKS のIDもメールアドレスの形なら、その人にメールで届きます）。</p>
+          故障通知と同じ人（メールで受け取る人）へメールで送ります。</p>
         <div id="smStatus" class="hint" style="margin:0 0 10px;color:var(--ink)"></div>
         <div class="row">
           <button class="sub" id="btnSmOn" onclick="summary('install')">⏰ 自動送信を設定</button>
@@ -220,10 +215,24 @@ pre.res{background:#f7fafa;border:1px solid var(--line);border-radius:8px;paddin
       </div>
 
       <div class="card span2">
+        <h2>📥 ダウンロード</h2>
+        <p class="hint">Excel（xlsx）で保存します。台帳のスプレッドシートには何も書き込みません。
+          台帳ビュー・履歴は、それぞれの画面の「📥 Excel」から（絞り込んだまま出せます）。機器1台の履歴はカルテからも出せます。</p>
+        <div class="row">
+          <button class="sub" id="btnDxM" onclick="download('masters')">🗂 マスタ一式</button>
+          <button class="sub" id="btnDxL" onclick="download('log')">📝 動作ログ</button>
+          <button class="sub" id="btnDxA" onclick="download('all')">📦 台帳まるごと</button>
+        </div>
+        <p class="hint" style="margin:8px 0 0">🗂 マスタ一式：機器・ユーザー・部署・保管場所・メーカー・機器区分・点検表・点検項目・アクションを1マスタ1シートで（無効も含む）。<br>
+          📝 動作ログ：通知・設定の変更・バックアップなどの記録（__LOG）を新しい順に。<br>
+          📦 台帳まるごと：全シートをそのまま（履歴・点検結果も入るので大きめ。月1のバックアップの xlsx と同じもの）。</p>
+        <pre class="res" id="dxRes"></pre>
+      </div>
+
+      <div class="card span2">
         <h2>🧪 テスト送信</h2>
         <p class="hint">保存済みの設定で、受け取る人全員に1通送ります。誰に届いて誰に届かなかったかが出ます。</p>
         <div class="row">
-          <button class="sub" id="btnTLw" onclick="testSend('lw')">💬 LINE WORKS に送る</button>
           <button class="sub" id="btnTMail" onclick="testSend('mail')">✉️ メールで送る</button>
           <span class="hint" id="testHint" style="margin:0"></span>
         </div>
@@ -362,7 +371,6 @@ function rememberUser(){ try{ localStorage.setItem('mkdx_admin_user', $('fUser')
 
 /* ---------- 描画 ---------- */
 function renderAll(){
-  renderList('LW_TO_USERS', 'lstLw', 'nLw', 'yamada@hospital-example');
   renderList('MAIL_TO', 'lstMail', 'nMail', 'tanaka@maker-example.co.jp');
   $('fReply').value = S.cur.MAIL_REPLY_TO || '';
   if (def('INSPECT_PW')){
@@ -372,7 +380,7 @@ function renderAll(){
   }
   $('hReply').textContent = def('MAIL_REPLY_TO').hint;
   renderToggles('tgMail', ['MAIL_NO_LINK'], false);
-  renderToggles('tgStop', ['MAIL_OFF', 'SUMMARY_OFF', 'WEEKLY_OFF', 'LW_OFF'].filter(function(k){ return !!def(k); }), true);
+  renderToggles('tgStop', ['MAIL_OFF', 'SUMMARY_OFF', 'WEEKLY_OFF', 'NOTIFY_OFF'].filter(function(k){ return !!def(k); }), true);
   renderSummary();
   renderWeekly();
   renderBackup();
@@ -399,37 +407,30 @@ function renderList(key, boxId, cntId, ph){
 
 function addRow(key){
   S.cur[key] = (S.cur[key] || []).concat(['']);
-  renderList(key, key === 'MAIL_TO' ? 'lstMail' : 'lstLw', key === 'MAIL_TO' ? 'nMail' : 'nLw',
-             key === 'MAIL_TO' ? 'tanaka@maker-example.co.jp' : 'yamada@hospital-example');
-  var ins = $(key === 'MAIL_TO' ? 'lstMail' : 'lstLw').querySelectorAll('input');
+  renderList(key, 'lstMail', 'nMail', 'tanaka@maker-example.co.jp');
+  var ins = $('lstMail').querySelectorAll('input');
   if (ins.length) ins[ins.length - 1].focus();
   markDirty();
 }
 function delRow(key, i){
   S.cur[key].splice(i, 1);
-  renderList(key, key === 'MAIL_TO' ? 'lstMail' : 'lstLw', key === 'MAIL_TO' ? 'nMail' : 'nLw',
-             key === 'MAIL_TO' ? 'tanaka@maker-example.co.jp' : 'yamada@hospital-example');
+  renderList(key, 'lstMail', 'nMail', 'tanaka@maker-example.co.jp');
   markDirty();
 }
 function editRow(el){
   var key = el.getAttribute('data-k'), i = Number(el.getAttribute('data-i'));
   S.cur[key][i] = el.value;
-  $(key === 'MAIL_TO' ? 'nMail' : 'nLw').textContent = S.cur[key].filter(function(x){ return x.trim(); }).length + ' 人';
+  $('nMail').textContent = S.cur[key].filter(function(x){ return x.trim(); }).length + ' 人';
   checkRows();
   markDirty();
 }
 
-// 打っている途中で、形のおかしいもの・両方に入っている人に色を付ける
+// 打っている途中で、形のおかしいものに色を付ける
 function looksMail(a){ return /^[^\s@<>()]+@[^\s@<>()]+\.[^\s@<>()]+$/.test(a); }
 function checkRows(){
-  var lw = (S.cur.LW_TO_USERS || []).map(function(x){ return x.trim().toLowerCase(); });
   document.querySelectorAll('#lstMail input').forEach(function(el){
     var v = el.value.trim();
-    el.classList.toggle('bad', !!v && (!looksMail(v) || lw.indexOf(v.toLowerCase()) >= 0));
-  });
-  document.querySelectorAll('#lstLw input').forEach(function(el){
-    var v = el.value.trim();
-    el.classList.toggle('bad', !!v && /[\s<>"']/.test(v));
+    el.classList.toggle('bad', !!v && !looksMail(v));
   });
 }
 
@@ -446,8 +447,8 @@ function flip(k, on){ S.cur[k] = on; markDirty(); renderBanner(); }
 
 function renderBanner(){
   var b = $('offBanner'), t = '';
-  if (S.orig.LW_OFF) t = '⛔ いま通知は全部止まっています（LINE WORKS もメールも）';
-  else if (S.orig.MAIL_OFF) t = '⏸ いまメールの通知だけ止まっています';
+  if (S.orig.NOTIFY_OFF) t = '⛔ いまメールは全部止まっています（通知・月次サマリー・週1のお知らせ）';
+  else if (S.orig.MAIL_OFF) t = '⏸ いま故障などの通知メールが止まっています';
   b.textContent = t;
   b.classList.toggle('hide', !t);
 }
@@ -480,7 +481,7 @@ function renderLog(){
 /* ---------- 変更の有無 ---------- */
 function norm(o){
   var x = clone(o);
-  ['LW_TO_USERS','MAIL_TO'].forEach(function(k){
+  ['MAIL_TO'].forEach(function(k){
     x[k] = (x[k] || []).map(function(v){ return String(v).trim(); }).filter(String);
   });
   x.MAIL_REPLY_TO = String(x.MAIL_REPLY_TO || '').trim();
@@ -503,7 +504,6 @@ function setDirty(on){
   $('dirtyTx').textContent = on ? '✏️ 保存していない変更があります' : '✅ 保存済み';
   $('btnSave').disabled = !on;
   $('btnUndo').disabled = !on;
-  $('btnTLw').disabled = on;
   $('btnTMail').disabled = on;
   if ($('btnSmTest')) $('btnSmTest').disabled = on;
   if ($('btnWkTest')) $('btnWkTest').disabled = on;
@@ -529,6 +529,12 @@ function save(){
       + 'ログイン中のスマホは、次の操作でログイン画面に戻ります。'
       + '現場に新しいパスワードを伝えてから変えてください。\n\nよろしいですか？')) return;
   }
+  if (def('BK_KEEP') && S.data.backup && !S.data.backup.error){
+    var kNew = Number(S.cur.BK_KEEP || def('BK_KEEP').def), cp = S.data.backup.copies || 0;
+    if (kNew < cp && !confirm('💾 バックアップを ' + kNew + ' 世代までにします。\n\n'
+      + 'いま ' + cp + ' 件あるので、古い ' + (cp - kNew) + ' 件を保存した時点でゴミ箱へ入れます'
+      + '（ゴミ箱から30日以内なら戻せます）。\n\nよろしいですか？')) return;
+  }
   var el = $('btnSave');
   busy(true, el, '💾 保存');
   google.script.run
@@ -551,8 +557,8 @@ function save(){
 function testSend(kind){
   var user = $('fUser').value;
   if (!user){ msg('🙋 下の「変更する人」を選んでください（テスト送信も記録に残します）', true); $('fUser').focus(); return; }
-  var el = $(kind === 'lw' ? 'btnTLw' : 'btnTMail');
-  var label = kind === 'lw' ? '💬 LINE WORKS に送る' : '✉️ メールで送る';
+  var el = $('btnTMail');
+  var label = '✉️ メールで送る';
   busy(true, el, label);
   var out = $('testRes');
   out.style.display = 'none';
@@ -567,7 +573,7 @@ function testSend(kind){
       busy(false, el, label);
       if (!authFail(e)){ out.textContent = '✖ ' + e.message; out.style.display = 'block'; }
     });
-  if (kind === 'lw') run.apiTestLw(S.token, user); else run.apiTestMail(S.token, user);
+  run.apiTestMail(S.token, user);
 }
 
 /* ---------- バックアップ ---------- */
@@ -575,6 +581,7 @@ function renderBackup(){
   var st = S.data.backup;
   if (!st){ $('bkCard').classList.add('hide'); return; }     // backup.gs がまだ入っていない
   $('bkCard').classList.remove('hide');
+  renderConf('bkConf', ['BK_KEEP'], { BK_KEEP:'🗂 残す世代数' }, '');
   var ban = $('bkBanner'), box = $('bkStatus');
   if (st.error){
     ban.classList.add('hide');
@@ -621,6 +628,36 @@ function backup(act){
     .apiBackup(S.token, act, user);
 }
 
+/* ---------- ダウンロード ---------- */
+function download(kind){
+  var ids = { masters:'btnDxM', log:'btnDxL', all:'btnDxA' };
+  var el = $(ids[kind]), label = el.innerHTML;
+  busy(true, el, label);
+  var out = $('dxRes'); out.style.display = 'none';
+  google.script.run
+    .withSuccessHandler(function(d){
+      busy(false, el, label);
+      saveB64(d.data, d.mime, d.name);
+      out.textContent = '📥 ' + d.name + ' を保存しました' + (d.note ? '\n' + d.note : '');
+      out.style.display = 'block';
+    })
+    .withFailureHandler(function(e){
+      busy(false, el, label);
+      if (!authFail(e)){ out.textContent = '✖ ' + e.message; out.style.display = 'block'; }
+    })
+    .apiExportData(S.token, { kind: kind });
+}
+// base64 をファイルとして保存させる（大きくても大丈夫なように Blob にしてから）
+function saveB64(b64, mime, name){
+  var bin = atob(b64), n = bin.length, u8 = new Uint8Array(n);
+  for (var i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
+  var url = URL.createObjectURL(new Blob([u8], { type: mime }));
+  var a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+}
+
 /* ---------- 月次サマリー ---------- */
 function renderSummary(){
   var st = S.data.summary, box = $('smStatus');
@@ -635,7 +672,7 @@ function renderSummary(){
   box.innerHTML = trig + '<br>'
     + '✉️ 送る相手：' + (st.to.length ? st.to.length + ' 人（' + st.to.map(esc).join('、') + '）' : '<b style="color:var(--ng)">なし</b>') + '<br>'
     + '🗓 最後に送った月：' + (st.last ? esc(st.last) : 'まだ')
-    + (S.orig.SUMMARY_OFF || S.orig.LW_OFF ? '<br><b style="color:var(--ng)">⏸ いまは止めているので、自動では送りません</b>' : '');
+    + (S.orig.SUMMARY_OFF || S.orig.NOTIFY_OFF ? '<br><b style="color:var(--ng)">⏸ いまは止めているので、自動では送りません</b>' : '');
   $('btnSmOff').disabled = !(st.trigger > 0);
 }
 
@@ -677,16 +714,21 @@ function renderWeekly(){
   box.innerHTML = trig + '<br>'
     + '✉️ 送る相手：' + (st.to.length ? st.to.length + ' 人（' + st.to.map(esc).join('、') + '）' : '<b style="color:var(--ng)">なし</b>') + '<br>'
     + '🗓 最後に送った日：' + (st.last ? esc(st.last) : 'まだ')
-    + (S.orig.WEEKLY_OFF || S.orig.LW_OFF ? '<br><b style="color:var(--ng)">⏸ いまは止めているので、自動では送りません</b>' : '');
+    + (S.orig.WEEKLY_OFF || S.orig.NOTIFY_OFF ? '<br><b style="color:var(--ng)">⏸ いまは止めているので、自動では送りません</b>' : '');
   $('btnWkOff').disabled = !(st.trigger > 0);
 }
 
 // 曜日・時間・日数の入力欄（保存は下の「💾 保存」でまとめて）
 function renderWkConf(){
-  var keys = ['WEEKLY_DAY', 'WEEKLY_HOUR', 'WEEKLY_BROKEN_DAYS', 'WEEKLY_LEND_DAYS'].filter(function(k){ return !!def(k); });
-  var short = { WEEKLY_DAY:'📅 送る曜日', WEEKLY_HOUR:'⏰ 送る時間',
-                WEEKLY_BROKEN_DAYS:'🔧 長く故障中・修理中', WEEKLY_LEND_DAYS:'📤 長く貸出中' };
-  $('wkConf').innerHTML = keys.map(function(k){
+  renderConf('wkConf', ['WEEKLY_DAY', 'WEEKLY_HOUR', 'WEEKLY_BROKEN_DAYS', 'WEEKLY_LEND_DAYS'],
+    { WEEKLY_DAY:'📅 送る曜日', WEEKLY_HOUR:'⏰ 送る時間',
+      WEEKLY_BROKEN_DAYS:'🔧 長く故障中・修理中', WEEKLY_LEND_DAYS:'📤 長く貸出中' }, '超');
+}
+// 数字・選択の入力欄を並べる（週1のお知らせ・バックアップで共通。保存は下の「💾 保存」でまとめて）
+function renderConf(boxId, keys, short, after){
+  keys = keys.filter(function(k){ return !!def(k); });
+  if (!$(boxId)) return;
+  $(boxId).innerHTML = keys.map(function(k){
     var d = def(k), v = S.cur[k] || d.def, ctl;
     if (d.type === 'select'){
       ctl = '<select id="wk_' + k + '" onchange="wkSet(\'' + k + '\',this.value)" aria-label="' + esc(d.label) + '">'
@@ -695,7 +737,7 @@ function renderWkConf(){
           }).join('') + '</select>';
     } else {
       ctl = '<div class="nm"><input type="number" id="wk_' + k + '" min="' + d.min + '" max="' + d.max + '" step="1" value="' + esc(v) + '"'
-        + ' oninput="wkSet(\'' + k + '\',this.value)" aria-label="' + esc(d.label) + '"><span>' + esc(d.unit) + '超</span></div>';
+        + ' oninput="wkSet(\'' + k + '\',this.value)" aria-label="' + esc(d.label) + '"><span>' + esc(d.unit) + (after || '') + '</span></div>';
     }
     var dl = d.options ? (d.options.filter(function(o){ return o[0] === d.def; })[0] || [0, d.def])[1] : d.def + d.unit;
     return '<div><label for="wk_' + k + '">' + short[k] + '</label>' + ctl
