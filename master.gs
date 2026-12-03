@@ -11,11 +11,11 @@
 const MASTERS = {
   dev: {
     sheet: SHEET.DEV, key: '管理番号', label: '機器', icon: '🩺',
-    idGen: null,                       // 管理番号は人が入力する
+    idGen: null,                       // 管理番号は空なら自動採番（numbering.gs）。入れればその番号で登録
     special: 'device',                 // 専用画面で扱う
     listCols: ['管理番号', '機器名', '機器区分名', 'メーカー名', '部署名', '保管場所名', 'ステータス'],
     fields: [
-      { col: '管理番号',     type: 'text', required: true, pk: true },
+      { col: '管理番号',     type: 'text', required: false, pk: true },   // 空なら A5001 からの連番を自動で振る
       { col: '機器名',       type: 'text', required: true },
       { col: '機器区分ID',   type: 'ref',  required: true, ref: 'cat' },
       { col: '機器区分名',   type: 'fv' },
@@ -27,6 +27,9 @@ const MASTERS = {
       { col: '資産番号',     type: 'text' },
       { col: '使用開始日',   type: 'date' },
       { col: '保守契約有無', type: 'select', options: ['', '有', '無'] },
+      // 空なら機器区分の周期。数字を入れると、この機器だけその周期で期限を出す（due.gs の dueCycle_）
+      { col: '部署点検周期(上書き)', type: 'num' },
+      { col: '業者点検周期(上書き)', type: 'num' },
       { col: '部署ID',       type: 'ref',  required: true, ref: 'dept' },
       { col: '部署名',       type: 'fv' },
       { col: '保管場所ID',   type: 'ref',  required: true, ref: 'loc' },
@@ -47,6 +50,7 @@ const MASTERS = {
     fields: [
       { col: '職員番号',   type: 'text',   required: true, pk: true },
       { col: 'ユーザー名', type: 'text',   required: true },
+      { col: 'メールアドレス', type: 'text' },   // 担当者メニューの控えのメールが届く（staff.gs）
       { col: '部署ID',     type: 'ref',    required: true, ref: 'dept' },
       { col: '部署名',     type: 'fv' },
       // 「権限」列はやめた（画面の入口はパスワードで分けているため、何にも効いていなかった）
