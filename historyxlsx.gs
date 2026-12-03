@@ -29,7 +29,8 @@ const HX_COLORS = {
 };
 
 /**
- * @param {Object} opt  画面の絞り込み { kanriNo, actId, from, to, actName }
+ * @param {Object} opt  画面の絞り込み { kanriNo, actId, from, to, actName, exact }
+ *                      exact: true なら管理番号がぴったり同じものだけ（カルテの「📥 Excel」用。A12 で A120 を拾わない）
  * @return {{name: string, mime: string, data: string, count: number, partial: boolean}}
  */
 function exportHistoryXlsx(opt) {
@@ -42,8 +43,13 @@ function exportHistoryXlsx(opt) {
     limit  : HX_MAX_ROWS
   };
   const r = getHistory(q);
-  const list = (r && r.rows) || [];
-  const total = (r && r.total != null) ? Number(r.total) : list.length;
+  let list = (r && r.rows) || [];
+  let total = (r && r.total != null) ? Number(r.total) : list.length;
+  if (opt.exact && q.kanriNo) {
+    const want = q.kanriNo.toUpperCase();
+    list = list.filter(function (x) { return String(x.kanriNo || x['管理番号'] || '').trim().toUpperCase() === want; });
+    total = list.length;
+  }
   if (!list.length) throw new Error('書き出す履歴がありません');
 
   const data = hxRows_(list);
@@ -77,7 +83,8 @@ function exportHistoryXlsx(opt) {
 
     const day = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyyMMdd');
     return {
-      name: '医療機器履歴_' + day + (filtered ? '_絞り込み' : '') + '.xlsx',
+      name: '医療機器履歴_' + (opt.exact && q.kanriNo ? q.kanriNo + '_' : '') + day
+            + (filtered && !(opt.exact && q.kanriNo && !q.actId && !q.from && !q.to) ? '_絞り込み' : '') + '.xlsx',
       mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       data: Utilities.base64Encode(res.getBlob().getBytes()),
       count: list.length,
