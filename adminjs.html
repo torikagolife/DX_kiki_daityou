@@ -421,7 +421,9 @@ function openDlg(key, copy){
       h += fld_(f, '<input type="date" data-c="' + esc(f.col) + '" value="'
                + esc(String(v).replace(/\//g, '-')) + '">');
     } else {
-      h += fld_(f, '<input type="text" data-c="' + esc(f.col) + '" value="' + esc(v) + '">');
+      // 機器の管理番号は、空なら保存時に自動で振る（numbering.gs）
+      var ph = (f.pk && isNew && !f.required) ? ' placeholder="🔢 空欄なら保存時に自動で採番します（A5001〜）"' : '';
+      h += fld_(f, '<input type="text" data-c="' + esc(f.col) + '" value="' + esc(v) + '"' + ph + '>');
     }
   });
 
