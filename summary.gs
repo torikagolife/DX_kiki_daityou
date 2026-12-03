@@ -9,11 +9,10 @@
  *    💬 その他報告 先月の件数と分類ごとの内訳
  *
  *  送る相手
- *    故障通知と同じ人。MAIL_TO と LW_TO_USERS を合わせて、メールアドレスの形のものだけ。
- *    （LINE WORKS のIDがメールアドレスと同じ形なら、その人にもメールで届く）
+ *    故障通知と同じ人（MAIL_TO）のうち、メールアドレスの形のものだけ。
  *
  *  止め方
- *    SUMMARY_OFF に "1"（設定画面の「月次サマリーを止める」）。LW_OFF（通知を全部止める）でも止まる。
+ *    SUMMARY_OFF に "1"（設定画面の「月次サマリーを止める」）。NOTIFY_OFF（メールを全部止める）でも止まる。
  *
  *  数え方は「帳票」画面と同じ
  *    実施率の分母は保守点検計画の「予定」（report.gs の getMaintenancePlan）。
@@ -26,7 +25,7 @@
  *  使っているもの（ほかのファイルにある）
  *    getTable / SHEET … データ層    getMaintenancePlan … report.gs
  *    dueBase_ / dueOf_ / dueRuleText_ … due.gs
- *    lwRecipients_ / mailRecipients_ / mailLooksOk_ / lwProp_ … notify.gs    appUrl_ … web.gs
+ *    mailRecipients_ / mailLooksOk_ / mailFooter_ / MAIL_FROM_NAME / ntfProp_ / ntfCatIcon_ … notify.gs    appUrl_ … web.gs
  **********************************************************************/
 
 const SM_DAY      = 1;     // 毎月この日に
@@ -70,10 +69,10 @@ function smLog_(level, message) {
   } catch (e) { /* 書けなくても本筋には関係ない */ }
 }
 
-// 送る相手：MAIL_TO ＋ LW_TO_USERS のうち、メールアドレスの形のもの（重複は1つ）
+// 送る相手：MAIL_TO のうち、メールアドレスの形のもの（重複は1つ）
 function smRecipients_() {
   const seen = {}, out = [];
-  mailRecipients_().concat(lwRecipients_()).forEach(function (a) {
+  mailRecipients_().forEach(function (a) {
     const k = String(a).trim().toLowerCase();
     if (!k || seen[k] || !mailLooksOk_(a)) return;
     seen[k] = 1;
@@ -84,7 +83,7 @@ function smRecipients_() {
 
 // システムで記録し始めた月（'yyyy-MM'）
 function smSince_(his) {
-  const p = String(lwProp_('RECORD_SINCE') || '').trim();
+  const p = String(ntfProp_('RECORD_SINCE') || '').trim();
   if (/^\d{4}-\d{2}$/.test(p)) return p;
   let first = null;
   his.forEach(function (h) {
@@ -249,7 +248,7 @@ function smBuild_(ym) {
   L.push('💬 その他報告 ' + c.trouble.ACT012 + '件');
   if (catKeys.length) {
     L.push('  ' + catKeys.map(function (k) {
-      const ic = lwCatIcon_(k);
+      const ic = ntfCatIcon_(k);
       return (ic ? ic + ' ' : '') + k + ' ' + c.cats[k];
     }).join('／'));
   }
@@ -258,7 +257,7 @@ function smBuild_(ym) {
   // リンク
   let url = '';
   try { url = appUrl_(); } catch (e) { url = ''; }
-  if (url && lwProp_('MAIL_NO_LINK') !== '1') {
+  if (url && ntfProp_('MAIL_NO_LINK') !== '1') {
     L.push('▶ 帳票（保守点検計画・記録）: ' + url + '?p=report');
     L.push('▶ 台帳ビュー: ' + url + '?p=ledger');
     L.push('');
@@ -280,12 +279,12 @@ function smBuild_(ym) {
 // 本文を作って、送る相手全員に1人ずつ送る。{ ok:[], ng:[], subject }
 function smSend_(ym, test) {
   const to = smRecipients_();
-  if (!to.length) throw new Error('送る相手がいません（MAIL_TO か LW_TO_USERS に、メールアドレスの形で入れてください）');
+  if (!to.length) throw new Error('送る相手がいません（設定画面の「メールで受け取る人」＝ MAIL_TO に、メールアドレスを入れてください）');
 
   const b = smBuild_(ym);
   const subject = (test ? '【テスト】' : '') + b.subject;
   const body = b.text + mailFooter_();
-  const replyTo = String(lwProp_('MAIL_REPLY_TO') || '').trim();
+  const replyTo = String(ntfProp_('MAIL_REPLY_TO') || '').trim();
 
   let left = Infinity;
   try { left = MailApp.getRemainingDailyQuota(); } catch (e) { /* 見られなくても送ってみる */ }
@@ -312,7 +311,7 @@ function smSend_(ym, test) {
 /* ---------- トリガーから呼ばれる（毎月1日の朝） ---------- */
 function summaryMonthly() {
   const props = PropertiesService.getScriptProperties();
-  if (lwProp_('LW_OFF') === '1' || lwProp_('SUMMARY_OFF') === '1') {
+  if (ntfProp_('NOTIFY_OFF') === '1' || ntfProp_('SUMMARY_OFF') === '1') {
     smLog_('skip', '止めているので送りませんでした');
     return;
   }
