@@ -3,10 +3,18 @@
  *
  *  2つのことをします。
  *
- *    ① 週1回  スプレッドシートを丸ごとコピーして、ドライブのバックアップ用フォルダに置く。
- *             紐づいているスクリプト（.gs / .html）も一緒に複製されるので、
- *             データとコードが同じ時点で1セット残る。
+ *    ① 週1回  台帳の「シートだけ」を新しいスプレッドシートに写して、ドライブのバックアップ用フォルダに置く。
+ *             名前は「【バックアップ】医療機器DX台帳_日付_時刻」。先頭に赤い「⚠️バックアップ」シートが付く。
+ *             スクリプト（.gs / .html）は写さない。
+ *               → Apps Script の「自分のプロジェクト」に、本物と同じ名前のプロジェクトが増えない。
+ *               → 間違えてバックアップの方で作業したり、通知が二重に出たりする心配がない。
+ *             （前の版は丸ごとコピーで、スクリプトも一緒に複製されていた。
+ *               スクリプトプロパティ BK_MODE を full にすると、前と同じ丸ごとコピーに戻せる）
  *    ② 月1回  xlsx に書き出してメールで送る。Googleアカウントの外に1つ置くため。
+ *
+ *  戻すとき
+ *    バックアップを開いて、戻したいシートを右クリック →「別のワークブックにコピー」→ 本物の台帳へ。
+ *    写したシートの名前を本物と同じにしてから、古い方を消す（先に本物の方もバックアップを1つ取っておく）。
  *
  *  Apps Script API も、Cloudプロジェクトの設定も要りません。
  *
@@ -30,7 +38,12 @@
 const BK_FOLDER = '医療機器DX台帳_バックアップ';
 
 // コピーの名前の頭。これで始まるものだけを世代管理の対象にする
-const BK_PREFIX = '医療機器DX台帳_';
+const BK_PREFIX = '【バックアップ】医療機器DX台帳_';
+// 前の版の名前の頭。前に取ったコピーも、世代管理（古いものから捨てる）の数に入れる
+const BK_OLD_PREFIX = '医療機器DX台帳_';
+
+// バックアップの先頭に付ける案内のシート
+const BK_INFO_SHEET = '⚠️バックアップ';
 
 // スプレッドシートのコピーを何世代残すか（週1なら4で約1か月）
 //   ここは標準値。設定画面の「💾 バックアップ」で変えると、スクリプトプロパティ BK_KEEP が優先される
@@ -128,21 +141,136 @@ function bkRemoveTrigger() {
  *  中身
  * ============================================================= */
 
-// ① スプレッドシートを丸ごとコピーする
+// ① バックアップを1つ取る（ふだんはシートだけ。BK_MODE=full なら前と同じ丸ごとコピー）
 function bkCopy_() {
-  const ss = SpreadsheetApp.getActive();
-  const src = DriveApp.getFileById(ss.getId());
   const folder = bkFolder_();
-
   const name = BK_PREFIX + bkStamp_();
-  const copy = src.makeCopy(name, folder);
+  const full = bkMode_() === 'full';
+  const r = full ? bkCopyFull_(name, folder) : bkCopySheets_(name, folder);
 
   const trimmed = bkTrim_(folder, MimeType.GOOGLE_SHEETS, bkKeep_());
   return {
-    url: copy.getUrl(),
-    message: '📄 ' + name + ' をコピーしました'
+    url: r.url,
+    message: '📄 ' + name + ' を作りました（' + (full ? '丸ごとコピー・スクリプトつき' : 'シート ' + r.sheets + ' 枚') + '）'
+           + (r.warn ? '　⚠️ ' + r.warn : '')
            + (trimmed ? '（🧹 古い ' + trimmed + ' 件をゴミ箱へ）' : '')
   };
+}
+
+// いまのやり方（スクリプトプロパティ BK_MODE。full 以外は「シートだけ」）
+function bkMode_() {
+  return String(PropertiesService.getScriptProperties().getProperty('BK_MODE') || '').trim().toLowerCase() === 'full'
+    ? 'full' : 'sheets';
+}
+
+// 前と同じ丸ごとコピー（スクリプトも複製される。Apps Script に同じ名前のプロジェクトが増える）
+function bkCopyFull_(name, folder) {
+  const ss = SpreadsheetApp.getActive();
+  const copy = DriveApp.getFileById(ss.getId()).makeCopy(name, folder);
+  return { url: copy.getUrl(), sheets: ss.getSheets().length, warn: '' };
+}
+
+// シートだけを新しいスプレッドシートに写す（スクリプトは付かない）
+function bkCopySheets_(name, folder) {
+  const src = SpreadsheetApp.getActive();
+  const dst = SpreadsheetApp.create(name);
+  const file = DriveApp.getFileById(dst.getId());
+  try {
+    // 日付や数字の見え方を本物にそろえる
+    try { dst.setSpreadsheetTimeZone(src.getSpreadsheetTimeZone()); } catch (e) {}
+    try { dst.setSpreadsheetLocale(src.getSpreadsheetLocale()); } catch (e) {}
+
+    // 新しいスプレッドシートに最初からある空のシート。本物のシートと名前がぶつからないようにしておき、最後に消す
+    const blank = dst.getSheets()[0];
+    blank.setName('__空のシート_' + bkStamp_());
+
+    const sheets = src.getSheets();
+    sheets.forEach(function (sh) {
+      const c = sh.copyTo(dst);
+      c.setName(sh.getName());
+      try { if (sh.isSheetHidden()) c.hideSheet(); } catch (e) {}
+    });
+    dst.deleteSheet(blank);
+
+    // ほかのシートを参照する数式は、写した直後は相手のシートがまだ無くて #REF! になることがある。
+    // 全部のシートが揃ったところで数式を入れ直すと、正しくつながる
+    bkRelinkFormulas_(dst);
+    SpreadsheetApp.flush();
+    const broken = bkCountRef_(dst);
+
+    bkAddInfoSheet_(dst, src);
+    file.moveTo(folder);
+    return { url: dst.getUrl(), sheets: sheets.length,
+             warn: broken ? '#REF! が ' + broken + ' か所あります（バックアップを開いて確かめてください）' : '' };
+  } catch (e) {
+    // 途中で止まった作りかけは残さない
+    try { file.setTrashed(true); } catch (e2) {}
+    throw e;
+  }
+}
+
+// 数式を入れ直す。列ごとに、数式が続いているところをまとめて入れる（1セルずつだと遅い）
+function bkRelinkFormulas_(ss) {
+  let n = 0;
+  ss.getSheets().forEach(function (sh) {
+    const lr = sh.getLastRow(), lc = sh.getLastColumn();
+    if (!lr || !lc) return;
+    const f = sh.getRange(1, 1, lr, lc).getFormulas();
+    for (let c = 0; c < lc; c++) {
+      let r = 0;
+      while (r < lr) {
+        if (!f[r][c]) { r++; continue; }
+        let e = r;
+        while (e < lr && f[e][c]) e++;
+        sh.getRange(r + 1, c + 1, e - r, 1).setFormulas(f.slice(r, e).map(function (x) { return [x[c]]; }));
+        n += e - r;
+        r = e;
+      }
+    }
+  });
+  return n;
+}
+
+// #REF! のセルを数える（写し方で数式が切れていないかの確かめ）
+function bkCountRef_(ss) {
+  let n = 0;
+  ss.getSheets().forEach(function (sh) {
+    const lr = sh.getLastRow(), lc = sh.getLastColumn();
+    if (!lr || !lc) return;
+    sh.getRange(1, 1, lr, lc).getDisplayValues().forEach(function (row) {
+      row.forEach(function (v) { if (v === '#REF!') n++; });
+    });
+  });
+  return n;
+}
+
+// 先頭に「これはバックアップです」のシートを付ける。タブは赤
+function bkAddInfoSheet_(dst, src) {
+  const sh = dst.insertSheet(BK_INFO_SHEET, 0);
+  const now = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm');
+  const rows = [
+    ['⚠️ これはバックアップです'],
+    [''],
+    ['ここに入力しても、本物の台帳には反映されません。点検画面・担当者メニューもこのファイルは見ていません。'],
+    [''],
+    ['取った日時', now],
+    ['元の台帳', src.getName()],
+    ['元の台帳のURL', src.getUrl()],
+    ['シートの数', String(src.getSheets().length)],
+    [''],
+    ['戻すとき', '戻したいシートを右クリック →「別のワークブックにコピー」→ 本物の台帳を選ぶ。'],
+    ['', '写したシートの名前を本物と同じにしてから、古い方を消す（先に本物の方もバックアップを1つ取っておく）。'],
+    [''],
+    ['このファイルには スクリプト（.gs / .html）は入っていません。コードは別に保存してください。']
+  ];
+  rows.forEach(function (r, i) { sh.getRange(i + 1, 1, 1, r.length).setValues([r]); });
+  sh.getRange(1, 1).setFontSize(18).setFontWeight('bold').setFontColor('#b91c1c');
+  sh.getRange(5, 1, 7, 1).setFontWeight('bold');
+  sh.setColumnWidth(1, 160);
+  sh.setColumnWidth(2, 640);
+  try { sh.setTabColor('#dc2626'); } catch (e) {}
+  dst.setActiveSheet(sh);
+  return sh;
 }
 
 // ② xlsx に書き出して、メールで送る（送り先が無ければフォルダへ）
@@ -201,8 +329,14 @@ function bkFolder_() {
   return DriveApp.createFolder(BK_FOLDER);
 }
 
+// バックアップ用フォルダの中で、このスクリプトが作ったもの（今の名前と前の版の名前）
+function bkIsOurs_(name) {
+  name = String(name || '');
+  return name.indexOf(BK_PREFIX) === 0 || name.indexOf(BK_OLD_PREFIX) === 0;
+}
+
 /* ---------- 古いものを片づける ----------
- *  名前が BK_PREFIX で始まり、種類が mime のものだけを数える。
+ *  名前が BK_PREFIX（前の版は BK_OLD_PREFIX）で始まり、種類が mime のものだけを数える。
  *  それ以外（手で置いたメモ、前の版のZIPなど）には触らない。
  *  完全削除はせず、ゴミ箱に移すだけ */
 function bkTrim_(folder, mime, keep) {
@@ -211,7 +345,7 @@ function bkTrim_(folder, mime, keep) {
   while (it.hasNext()) {
     const f = it.next();
     if (f.isTrashed()) continue;
-    if (f.getName().indexOf(BK_PREFIX) !== 0) continue;
+    if (!bkIsOurs_(f.getName())) continue;
     list.push({ file: f, at: f.getDateCreated().getTime() });
   }
   if (list.length <= keep) return 0;
@@ -313,6 +447,9 @@ function backupCheck() {
 
   log.push('');
   log.push('保存先     : ' + BK_FOLDER);
+  log.push('やり方     : ' + (bkMode_() === 'full'
+    ? '丸ごとコピー（スクリプトつき。BK_MODE=full）'
+    : 'シートだけ（スクリプトは写さない。名前は「' + BK_PREFIX + '日付_時刻」）'));
   const it = DriveApp.getFoldersByName(BK_FOLDER);
   if (it.hasNext()) {
     const f = it.next();
@@ -321,7 +458,7 @@ function backupCheck() {
       const fs = f.getFilesByType(mime);
       while (fs.hasNext()) {
         const x = fs.next();
-        if (x.isTrashed() || x.getName().indexOf(BK_PREFIX) !== 0) continue;
+        if (x.isTrashed() || !bkIsOurs_(x.getName())) continue;
         n++;
         if (!last || x.getDateCreated() > last.getDateCreated()) last = x;
       }
