@@ -106,6 +106,7 @@ button:active{opacity:.75}
 <script>
 var DATA    = null;
 var APP_URL = <?!= JSON.stringify(navUrl) ?>;
+var INSP_URL = <?!= JSON.stringify(inspUrl) ?>;   // 点検画面（Cloudflare 版。USER_URL）
 
 function esc(s){
   return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
@@ -260,7 +261,7 @@ window.addEventListener('DOMContentLoaded', function(){
     if (!pw) {
       document.body.innerHTML =
         '<p style="padding:30px;font-size:14px">🔒 閉じました。'
-        + '<a href="' + APP_URL + '">🔧 点検画面へ戻る</a></p>';
+        + '<a href="' + (INSP_URL || APP_URL) + '" target="_top">🔧 点検画面へ戻る</a></p>';
       return;
     }
     google.script.run
